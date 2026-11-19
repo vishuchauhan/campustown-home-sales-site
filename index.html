@@ -1,31 +1,370 @@
 <!DOCTYPE html>
-<!-- A placeholder from the Home Sales template. Replace this file with your site's first page. -->
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Under construction</title>
-  <!-- An empty icon, so the browser doesn't log an error looking for favicon.ico -->
-  <link rel="icon" href="data:,">
-  <style>
-    :root { color-scheme: light dark; }
-    body {
-      max-width: 40rem;
-      margin: 0 auto;
-      padding: 3rem 1rem;
-      font-family: system-ui, sans-serif;
-      line-height: 1.5;
-    }
-    footer { margin-top: 3rem; font-size: 0.875rem; opacity: 0.75; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>College-Town Home Sales | Price, Pace and Proximity</title>
+<meta name="description" content="Median home sale prices, price per square foot and days on market across 18 college towns, computed from the college-town home sales dataset.">
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f7f5f0; --card: #ffffff; --ink: #1f2933; --muted: #5f6b76;
+    --line: #e3dfd6; --accent: #13294b; --accent2: #e84a27; --bar: #2f5d8a; --bar-hi: #e84a27;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); line-height: 1.5; }
+  header { background: var(--accent); color: #fff; padding: 2.2rem 1.25rem 1.8rem; }
+  header .wrap { max-width: 1100px; margin: 0 auto; }
+  header h1 { margin: 0 0 .35rem; font-size: clamp(1.6rem, 3.5vw, 2.3rem); }
+  header p { margin: 0; color: #d6dde8; max-width: 52rem; }
+  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: end; margin-bottom: 1.25rem; }
+  label { font-size: .85rem; color: var(--muted); display: flex; flex-direction: column; gap: .25rem; }
+  select { font: inherit; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; min-width: 14rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .9rem; margin-bottom: 1.5rem; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+  .kpi .v { font-size: 1.6rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: .85rem; color: var(--muted); }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.2rem 1.25rem; margin-bottom: 1.5rem; }
+  section.card h2 { margin: 0 0 .25rem; font-size: 1.2rem; }
+  section.card .sub { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+  .bars { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr; gap: .35rem .75rem; align-items: center; }
+  .bars .name { font-size: .9rem; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bars .track { position: relative; height: 1.35rem; }
+  .bars .fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bars .fill.hi { background: var(--bar-hi); }
+  .bars .val { position: absolute; top: 0; font-size: .8rem; line-height: 1.35rem; padding-left: .4rem;
+               font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+  .metric-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .metric-tabs button { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: #fff;
+                        padding: .35rem .75rem; border-radius: 999px; cursor: pointer; color: var(--ink); }
+  .metric-tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { padding: .5rem .6rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align: left; }
+  th { cursor: pointer; user-select: none; color: var(--muted); font-weight: 600; position: sticky; top: 0; background: #fff; }
+  th[aria-sort="ascending"]::after { content: " ▲"; font-size: .7em; }
+  th[aria-sort="descending"]::after { content: " ▼"; font-size: .7em; }
+  td { font-variant-numeric: tabular-nums; }
+  tr.cu td { background: #fff4ef; }
+  .notes { font-size: .9rem; color: var(--ink); }
+  .notes li { margin-bottom: .35rem; }
+  #status { color: var(--muted); padding: 2rem 0; text-align: center; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem 2.5rem; font-size: .8rem; color: var(--muted); }
+  @media (max-width: 600px) { .bars { grid-template-columns: 7.5rem 1fr; } }
+</style>
 </head>
 <body>
-  <main>
-    <h1>This site is under construction</h1>
-    <p>It will show findings from the College-town home sales dataset.</p>
-  </main>
-  <footer>
-    <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
-  </footer>
+<header>
+  <div class="wrap">
+    <h1>College-Town Home Sales: Price, Pace and Proximity</h1>
+    <p>How do home prices and selling speed differ across 18 college towns, and does living closer to campus cost more?
+       Every figure below is computed in your browser from the course's college-town home sales dataset.
+       Champaign and Urbana are highlighted.</p>
+  </div>
+</header>
+
+<main>
+  <div id="status">Loading 35,442 sales…</div>
+
+  <div id="app" hidden>
+    <div class="controls">
+      <label>State
+        <select id="f-state"><option value="">All states</option></select>
+      </label>
+      <label>University
+        <select id="f-uni"><option value="">All universities</option></select>
+      </label>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="v" id="k-n">–</div><div class="l">Sales included</div></div>
+      <div class="kpi"><div class="v" id="k-price">–</div><div class="l">Median sale price</div></div>
+      <div class="kpi"><div class="v" id="k-ppsf">–</div><div class="l">Median price per sq ft</div></div>
+      <div class="kpi"><div class="v" id="k-dom">–</div><div class="l">Median days on market</div></div>
+    </div>
+
+    <section class="card">
+      <h2>Comparing the towns</h2>
+      <p class="sub">Choose a measure. Bars are sorted from highest to lowest; Champaign and Urbana are in orange.</p>
+      <div class="metric-tabs" role="group" aria-label="Measure">
+        <button data-m="medPrice" aria-pressed="true">Median sale price</button>
+        <button data-m="medPpsf" aria-pressed="false">Median $ per sq ft</button>
+        <button data-m="medDom" aria-pressed="false">Median days on market</button>
+        <button data-m="n" aria-pressed="false">Number of sales</button>
+      </div>
+      <div class="bars" id="bars"></div>
+    </section>
+
+    <section class="card">
+      <h2>Does being close to campus cost more?</h2>
+      <p class="sub">Median sale price and median price per square foot by straight-line distance to the nearest campus (current filters apply).</p>
+      <div class="bars" id="dist"></div>
+    </section>
+
+    <section class="card">
+      <h2>City table</h2>
+      <p class="sub">Click a column heading to sort.</p>
+      <div class="table-wrap">
+        <table id="tbl">
+          <thead><tr>
+            <th data-k="city">City</th>
+            <th data-k="state">State</th>
+            <th data-k="university">University</th>
+            <th data-k="n">Sales</th>
+            <th data-k="medPrice">Median price</th>
+            <th data-k="medPpsf">Median $/sq ft</th>
+            <th data-k="medDom">Median days on market</th>
+            <th data-k="medMiles">Median miles to campus</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card notes">
+      <h2>How the numbers are defined</h2>
+      <ul>
+        <li><strong>Price rule:</strong> sales under $10,000 (including one $0 sale) and over $5,000,000 are left out as implausible.
+            <span id="n-price"></span></li>
+        <li><strong>Each row is one sale,</strong> identified by <code>listing_id</code>. Repeated street addresses (mostly condo units in the same building) are kept as separate sales.</li>
+        <li><strong>Price per square foot</strong> = sale price ÷ living area, only where living area is between 300 and 20,000 sq ft; zero or implausible areas are skipped. <span id="n-ppsf"></span></li>
+        <li><strong>Days on market</strong> = contract date − list date. Blank dates are treated as unknown, not zero, and negative gaps are dropped. Because a few listings sit for a very long time, medians are used instead of averages. <span id="n-dom"></span></li>
+        <li><strong>Home type is not used</strong>, because the dataset's description sheet warns that many condos are labeled single-family.</li>
+        <li>Distance is the straight-line distance in the <code>miles_to_campus</code> column, not driving distance.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var CSV_URL = "data/college_town_home_sales.csv";
+  var MIN_PRICE = 10000, MAX_PRICE = 5000000;
+  var HIGHLIGHT = { "champaign": true, "urbana": true };
+
+  // ---- CSV parser that handles quoted fields with commas, quotes and newlines
+  function parseCSV(text) {
+    var rows = [], row = [], field = "", i = 0, q = false, c;
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    while (i < text.length) {
+      c = text[i];
+      if (q) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+          q = false; i++; continue;
+        }
+        field += c; i++; continue;
+      }
+      if (c === '"') { q = true; i++; continue; }
+      if (c === ",") { row.push(field); field = ""; i++; continue; }
+      if (c === "\r") { i++; continue; }
+      if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; i++; continue; }
+      field += c; i++;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function num(v) {
+    if (v == null) return NaN;
+    v = String(v).trim().replace(/[$,]/g, "");
+    if (v === "" || /^(na|nan|null|none)$/i.test(v)) return NaN;
+    return Number(v);
+  }
+  function date(v) {
+    if (!v) return NaN;
+    v = String(v).trim();
+    if (!v) return NaN;
+    var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return Date.UTC(+m[3], +m[1] - 1, +m[2]);
+    var t = Date.parse(v);
+    return isNaN(t) ? NaN : t;
+  }
+  function median(a) {
+    if (!a.length) return NaN;
+    var s = a.slice().sort(function (x, y) { return x - y; });
+    var h = s.length >> 1;
+    return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  }
+  var fmtUSD = function (v) { return isNaN(v) ? "–" : "$" + Math.round(v).toLocaleString("en-US"); };
+  var fmtInt = function (v) { return isNaN(v) ? "–" : Math.round(v).toLocaleString("en-US"); };
+  var fmtMi  = function (v) { return isNaN(v) ? "–" : v.toFixed(1); };
+  var FMT = { medPrice: fmtUSD, medPpsf: fmtUSD, medDom: function (v) { return isNaN(v) ? "–" : fmtInt(v) + " days"; }, n: fmtInt };
+
+  var all = [], excludedPrice = 0, totalRows = 0;
+  var metric = "medPrice", sortKey = "medPrice", sortDir = -1;
+
+  fetch(CSV_URL)
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .then(function (text) {
+      var rows = parseCSV(text);
+      var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+      var ix = function (name) { return head.indexOf(name); };
+      var I = {
+        id: ix("listing_id"), city: ix("city"), state: ix("state"), uni: ix("university"),
+        miles: ix("miles_to_campus"), list: ix("list_date"), contract: ix("contract_date"),
+        price: ix("sale_price"), area: ix("living_area_sqft")
+      };
+      for (var r = 1; r < rows.length; r++) {
+        var row = rows[r];
+        if (row.length < 2) continue;
+        totalRows++;
+        var price = num(row[I.price]);
+        if (!(price >= MIN_PRICE && price <= MAX_PRICE)) { excludedPrice++; continue; }
+        var area = num(row[I.area]);
+        var ppsf = (area >= 300 && area <= 20000) ? price / area : NaN;
+        var ld = date(row[I.list]), cd = date(row[I.contract]);
+        var dom = (!isNaN(ld) && !isNaN(cd) && cd >= ld) ? (cd - ld) / 86400000 : NaN;
+        all.push({
+          city: (row[I.city] || "").trim(), state: (row[I.state] || "").trim(),
+          uni: (row[I.uni] || "").trim(), miles: num(row[I.miles]),
+          price: price, ppsf: ppsf, dom: dom
+        });
+      }
+      setup();
+    })
+    .catch(function (e) {
+      document.getElementById("status").textContent =
+        "Could not load the data (" + e.message + "). If you opened this file directly, serve the folder over HTTP instead.";
+    });
+
+  function uniq(key) {
+    var s = {}; all.forEach(function (d) { if (d[key]) s[d[key]] = 1; });
+    return Object.keys(s).sort();
+  }
+  function fill(sel, vals) {
+    vals.forEach(function (v) { var o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+  }
+
+  function setup() {
+    fill(document.getElementById("f-state"), uniq("state"));
+    fill(document.getElementById("f-uni"), uniq("uni"));
+    document.getElementById("f-state").addEventListener("change", render);
+    document.getElementById("f-uni").addEventListener("change", render);
+    document.querySelectorAll(".metric-tabs button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        metric = b.dataset.m;
+        document.querySelectorAll(".metric-tabs button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+        render();
+      });
+    });
+    document.querySelectorAll("#tbl th").forEach(function (th) {
+      th.addEventListener("click", function () {
+        var k = th.dataset.k;
+        if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === "city" || k === "state" || k === "university") ? 1 : -1; }
+        render();
+      });
+    });
+    document.getElementById("n-price").textContent =
+      "This removes " + excludedPrice.toLocaleString("en-US") + " of " + totalRows.toLocaleString("en-US") + " rows, leaving " + all.length.toLocaleString("en-US") + ".";
+    document.getElementById("status").hidden = true;
+    document.getElementById("app").hidden = false;
+    render();
+  }
+
+  function current() {
+    var st = document.getElementById("f-state").value, un = document.getElementById("f-uni").value;
+    return all.filter(function (d) { return (!st || d.state === st) && (!un || d.uni === un); });
+  }
+
+  function summarize(list) {
+    var p = [], f = [], m = [], mi = [];
+    list.forEach(function (d) {
+      p.push(d.price);
+      if (!isNaN(d.ppsf)) f.push(d.ppsf);
+      if (!isNaN(d.dom)) m.push(d.dom);
+      if (!isNaN(d.miles)) mi.push(d.miles);
+    });
+    return { n: list.length, medPrice: median(p), medPpsf: median(f), medDom: median(m), medMiles: median(mi), nPpsf: f.length, nDom: m.length };
+  }
+
+  function render() {
+    var rows = current();
+    var s = summarize(rows);
+    document.getElementById("k-n").textContent = fmtInt(s.n);
+    document.getElementById("k-price").textContent = fmtUSD(s.medPrice);
+    document.getElementById("k-ppsf").textContent = fmtUSD(s.medPpsf);
+    document.getElementById("k-dom").textContent = isNaN(s.medDom) ? "–" : fmtInt(s.medDom);
+    document.getElementById("n-ppsf").textContent = "(" + s.nPpsf.toLocaleString("en-US") + " of " + s.n.toLocaleString("en-US") + " shown sales have a usable living area.)";
+    document.getElementById("n-dom").textContent = "(" + s.nDom.toLocaleString("en-US") + " of " + s.n.toLocaleString("en-US") + " shown sales have both dates.)";
+
+    // group by city + state
+    var groups = {};
+    rows.forEach(function (d) {
+      var k = d.city + "|" + d.state;
+      (groups[k] = groups[k] || { city: d.city, state: d.state, unis: {}, items: [] }).items.push(d);
+      groups[k].unis[d.uni] = 1;
+    });
+    var cities = Object.keys(groups).map(function (k) {
+      var g = groups[k], sm = summarize(g.items);
+      sm.city = g.city; sm.state = g.state; sm.university = Object.keys(g.unis).join(", ");
+      return sm;
+    });
+
+    // bar chart
+    var bars = cities.filter(function (c) { return !isNaN(c[metric]); })
+                     .sort(function (a, b) { return b[metric] - a[metric]; });
+    var max = bars.length ? bars[0][metric] : 1;
+    var html = "";
+    bars.forEach(function (c) {
+      var w = Math.max(0.5, c[metric] / max * 78);
+      var hi = HIGHLIGHT[c.city.toLowerCase()] ? " hi" : "";
+      html += '<div class="name" title="' + esc(c.university) + '">' + esc(c.city) + ", " + esc(c.state) + "</div>" +
+              '<div class="track"><div class="fill' + hi + '" style="width:' + w + '%"></div>' +
+              '<span class="val" style="left:' + w + '%">' + FMT[metric](c[metric]) + "</span></div>";
+    });
+    document.getElementById("bars").innerHTML = html || "<p>No sales match these filters.</p>";
+
+    // distance bands
+    var bands = [
+      { label: "Under 1 mile", lo: 0, hi: 1 }, { label: "1 to 3 miles", lo: 1, hi: 3 },
+      { label: "3 to 5 miles", lo: 3, hi: 5 }, { label: "5 to 10 miles", lo: 5, hi: 10 },
+      { label: "10 miles or more", lo: 10, hi: Infinity }
+    ].map(function (b) {
+      var items = rows.filter(function (d) { return d.miles >= b.lo && d.miles < b.hi; });
+      var sm = summarize(items); sm.label = b.label; return sm;
+    }).filter(function (b) { return b.n > 0; });
+    var bmax = Math.max.apply(null, bands.map(function (b) { return b.medPrice; }).concat([1]));
+    var dh = "";
+    bands.forEach(function (b) {
+      var w = Math.max(0.5, b.medPrice / bmax * 70);
+      dh += '<div class="name">' + b.label + "</div>" +
+            '<div class="track"><div class="fill" style="width:' + w + '%"></div>' +
+            '<span class="val" style="left:' + w + '%">' + fmtUSD(b.medPrice) + " · " + fmtUSD(b.medPpsf) + "/sq ft · " + fmtInt(b.n) + " sales</span></div>";
+    });
+    document.getElementById("dist").innerHTML = dh || "<p>No sales match these filters.</p>";
+
+    // table
+    cities.sort(function (a, b) {
+      var x = a[sortKey], y = b[sortKey];
+      if (typeof x === "string") return x.localeCompare(y) * sortDir;
+      if (isNaN(x)) return 1; if (isNaN(y)) return -1;
+      return (x - y) * sortDir;
+    });
+    document.querySelectorAll("#tbl th").forEach(function (th) {
+      th.removeAttribute("aria-sort");
+      if (th.dataset.k === sortKey) th.setAttribute("aria-sort", sortDir > 0 ? "ascending" : "descending");
+    });
+    document.querySelector("#tbl tbody").innerHTML = cities.map(function (c) {
+      var cls = HIGHLIGHT[c.city.toLowerCase()] ? ' class="cu"' : "";
+      return "<tr" + cls + "><td>" + esc(c.city) + "</td><td>" + esc(c.state) + "</td><td>" + esc(c.university) + "</td><td>" +
+        fmtInt(c.n) + "</td><td>" + fmtUSD(c.medPrice) + "</td><td>" + fmtUSD(c.medPpsf) + "</td><td>" +
+        fmtInt(c.medDom) + "</td><td>" + fmtMi(c.medMiles) + "</td></tr>";
+    }).join("");
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+})();
+</script>
 </body>
 </html>
