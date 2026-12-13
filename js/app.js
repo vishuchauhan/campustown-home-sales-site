@@ -300,10 +300,10 @@ function renderLabShell() {
       controls: `<div class="controls"><label>Campus area<select id="q10-uni">${ctx.unis.map((u) => opt(u, u, L.q10u)).join("")}</select></label><label>Maximum budget ($)<input id="q10-budget" type="number" inputmode="numeric" min="0" step="5000" value="${esc(L.q10b)}"></label><label>Minimum bedrooms<input id="q10-beds" type="number" inputmode="numeric" min="0" step="1" value="${esc(L.q10m)}"></label></div>` }),
   ].join("");
   const bind = (sel, key, fn, ev = "input") => $(sel).addEventListener(ev, (e) => { state.lab[key] = e.target.value; if (ev === "change") pushNext = true; fn(); syncURL(); });
-  bind("#q7-beds", "q7", renderQ7, "change");
-  bind("#q8-lo", "q8lo", renderQ8); bind("#q8-hi", "q8hi", renderQ8);
-  bind("#q9-city", "q9c", renderQ9, "change"); bind("#q9-year", "q9y", renderQ9, "change");
-  bind("#q10-uni", "q10u", renderQ10, "change"); bind("#q10-budget", "q10b", renderQ10); bind("#q10-beds", "q10m", renderQ10);
+  bind("#q7-beds", "q7", () => { renderQ7(); renderGlance(); }, "change");
+  bind("#q8-lo", "q8lo", () => { renderQ8(); renderGlance(); }); bind("#q8-hi", "q8hi", () => { renderQ8(); renderGlance(); });
+  bind("#q9-city", "q9c", () => { renderQ9(); renderGlance(); }, "change"); bind("#q9-year", "q9y", () => { renderQ9(); renderGlance(); }, "change");
+  bind("#q10-uni", "q10u", () => { renderQ10(); renderGlance(); }, "change"); bind("#q10-budget", "q10b", () => { renderQ10(); renderGlance(); }); bind("#q10-beds", "q10m", () => { renderQ10(); renderGlance(); });
 }
 function syncLabInputs() {
   const L = state.lab;
@@ -604,25 +604,75 @@ function fallbackMap() {
   $("#map").hidden = true; const fb = $("#map-fallback"); fb.hidden = false;
   drawLocator(fb, null, true);
 }
-// SVG locator: an equirectangular projection corrected for latitude, with a graticule.
+// Projection shared by the SVG maps: longitude scaled by cos(38°) so distances look right at these
+// latitudes, then fitted to the box with padding. Positions are the median coordinates of sales.
+function fitProjection(pts, w, h, pad) {
+  const k = Math.cos((38 * Math.PI) / 180);
+  const xs = pts.map((p) => p.lon * k), ys = pts.map((p) => p.lat);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
+  const ox = (w - sc * (x1 - x0)) / 2, oy = (h - sc * (y1 - y0)) / 2;
+  return { x: (lon) => ox + (lon * k - x0) * sc, y: (lat) => h - oy - (lat - y0) * sc, sc, k };
+}
+function graticule(pr, w, h) {
+  let s = "";
+  for (let lon = -125; lon <= -65; lon += 5) { const x = pr.x(lon); if (x > 0 && x < w) s += `<line class="grat" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="0" y2="${h}"/>`; }
+  for (let lat = 25; lat <= 50; lat += 5) { const y = pr.y(lat); if (y > 0 && y < h) s += `<line class="grat" x1="0" x2="${w}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="grat-label" x="6" y="${(y - 4).toFixed(1)}">${lat}°N</text>`; }
+  return s;
+}
+// Explorer fallback map: one circle per town, used when the tiled map can't load.
 function drawLocator(el, counts, interactive) {
   const P = POINTS || cityPoints();
-  const w = Math.max(280, el.clientWidth || 600), h = Math.round(w * 0.56);
-  const lon0 = -124, lon1 = -70, lat0 = 26, lat1 = 47, k = Math.cos((37 * Math.PI) / 180);
-  const sx = (lon) => ((lon - lon0) / (lon1 - lon0)) * w, sy = (lat) => h - ((lat - lat0) / (lat1 - lat0)) * h;
-  void k;
-  const max = Math.max(...P.map((p) => p.n));
-  let s = `<svg viewBox="0 0 ${w} ${h}" class="locator-svg" role="${interactive ? "group" : "img"}" aria-label="Locator map of the 18 towns">`;
-  for (let lon = -120; lon <= -70; lon += 5) s += `<line class="grat" x1="${sx(lon)}" x2="${sx(lon)}" y1="0" y2="${h}"/>`;
-  for (let lat = 30; lat <= 45; lat += 5) s += `<line class="grat" x1="0" x2="${w}" y1="${sy(lat)}" y2="${sy(lat)}"/>` + `<text class="grat-label" x="4" y="${sy(lat) - 3}">${lat}°N</text>`;
+  const w = Math.max(280, el.clientWidth || 600), h = Math.round(w * (w < 500 ? 0.75 : 0.5));
+  const pr = fitProjection(P, w, h, 30), max = Math.max(...P.map((p) => p.n));
+  let s = `<svg viewBox="0 0 ${w} ${h}" class="locator-svg" role="group" aria-label="Locator map of the 18 towns">` + graticule(pr, w, h);
   for (const p of [...P].sort((a, b) => b.n - a.n)) {
     const sel = state.f.city === p.key, n = counts ? counts.get(p.key) || 0 : p.n;
     const r = 3 + 13 * Math.sqrt(p.n / max);
-    s += `<g class="loc${sel ? " sel" : ""}${counts && !n ? " off" : ""}" data-loc="${esc(p.key)}"${interactive ? ` tabindex="0" role="button" aria-pressed="${sel}"` : ""} aria-label="${esc(p.key)}, ${F.int(p.n)} recorded sales" data-tip="${esc(`${p.key}: ${F.int(p.n)} recorded sales, median ${F.usd(p.medianPrice)} in scope`)}"><circle cx="${sx(p.lon).toFixed(1)}" cy="${sy(p.lat).toFixed(1)}" r="${r.toFixed(1)}"/></g>`;
+    s += `<g class="loc${sel ? " sel" : ""}${counts && !n ? " off" : ""}" data-loc="${esc(p.key)}" tabindex="0" role="button" aria-pressed="${sel}" aria-label="${esc(p.key)}, ${F.int(p.n)} recorded sales" data-tip="${esc(`${p.key}: ${F.int(n)} filtered of ${F.int(p.n)} recorded sales, median ${F.usd(p.medianPrice)} in scope`)}"><circle cx="${pr.x(p.lon).toFixed(1)}" cy="${pr.y(p.lat).toFixed(1)}" r="${r.toFixed(1)}"/></g>`;
   }
-  el.innerHTML = s + `</svg>`;
+  el.innerHTML = s + `</svg><p class="fine">Simplified locator map: the street map could not load.</p>`;
   for (const g of $$("[data-loc]", el)) {
-    const go = () => (interactive ? selectCity(g.dataset.loc) : (selectCity(g.dataset.loc), $("#explorer").scrollIntoView()));
+    g.addEventListener("click", () => selectCity(g.dataset.loc));
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCity(g.dataset.loc); } });
+  }
+}
+// Hero atlas: one station per campus area (its towns as small points, faint contour rings), labelled
+// in a column on the right with leader lines so neighbouring campuses never collide. Selecting a
+// campus opens the Explorer filtered to it.
+function drawHeroAtlas(el) {
+  const P = POINTS || (POINTS = cityPoints());
+  const camp = ctx.unis.map((u) => {
+    const rows = ctx.rawRows.filter((r) => r.uni === u);
+    return { key: u, lat: A.median(rows.map((r) => r.lat)), lon: A.median(rows.map((r) => r.lon)), n: rows.length,
+      med: A.median(rows.filter((r) => r.valid).map((r) => r.price)), towns: P.filter((p) => ctx.cityUni[p.key].includes(u)) };
+  });
+  const w = Math.max(300, el.clientWidth || 640), narrow = w < 560;
+  const h = Math.round(w * (narrow ? 0.9 : 0.6)), col = narrow ? 118 : 150, pad = narrow ? 22 : 34;
+  const pr = fitProjection(camp, w - col, h, pad), max = Math.max(...camp.map((c) => c.n));
+  const rad = (c) => (narrow ? 4 : 6) + (narrow ? 10 : 15) * Math.sqrt(c.n / max);
+  let s = `<svg viewBox="0 0 ${w} ${h}" class="atlas-svg" role="group" aria-label="Map of the 11 campus areas">` + graticule(pr, w - col + 10, h);
+  for (const c of camp) s += `<g class="contour" aria-hidden="true">${[1.8, 2.7].map((m) => `<circle cx="${pr.x(c.lon).toFixed(1)}" cy="${pr.y(c.lat).toFixed(1)}" r="${(rad(c) * m).toFixed(1)}"/>`).join("")}</g>`;
+  // Label column: campuses east of the Plains, ordered by latitude, spaced at least `gap` apart.
+  const gap = narrow ? 19 : 22, lx = w - col + 14;
+  const east = camp.filter((c) => c.lon > -100).map((c) => ({ c, y: pr.y(c.lat) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < east.length; i++) east[i].y = Math.max(east[i].y, east[i - 1].y + gap);
+  const over = east.length ? east.at(-1).y - (h - 12) : 0;
+  if (over > 0) for (const e of east) e.y -= over;
+  for (let i = east.length - 2; i >= 0; i--) east[i].y = Math.min(east[i].y, east[i + 1].y - gap);
+  const ly = new Map(east.map((e) => [e.c.key, e.y]));
+  for (const c of [...camp].sort((a, b) => b.n - a.n)) {
+    const cx = pr.x(c.lon), cy = pr.y(c.lat), r = rad(c), y = ly.get(c.key);
+    const label = y != null
+      ? `<path class="leader" d="M${(cx + r).toFixed(1)},${cy.toFixed(1)} L${(lx - 18).toFixed(1)},${y.toFixed(1)} H${(lx - 4).toFixed(1)}"/><text class="station-label" x="${lx}" y="${(y + 4).toFixed(1)}">${esc(short(c.key))}</text>`
+      : `<text class="station-label" x="${(cx + r + 6).toFixed(1)}" y="${(cy + 4).toFixed(1)}">${esc(short(c.key))}</text>`;
+    s += `<g class="station" data-campus="${esc(c.key)}" tabindex="0" role="button" aria-label="${esc(c.key)}: ${F.int(c.n)} recorded sales. Open in the Explorer" data-tip="${esc(`${c.key}: ${F.int(c.n)} recorded sales in ${list(c.towns.map((t) => t.key))}; median ${F.usd(c.med)} in scope`)}">
+      ${label}<circle class="station-ring" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"/>
+      ${c.towns.map((t) => `<circle class="town-pt" cx="${pr.x(t.lon).toFixed(1)}" cy="${pr.y(t.lat).toFixed(1)}" r="${narrow ? 1.5 : 2}"/>`).join("")}</g>`;
+  }
+  el.innerHTML = s + "</svg>";
+  for (const g of $$("[data-campus]", el)) {
+    const go = () => { state.f = { ...A.DEFAULT_FILTERS, uni: g.dataset.campus }; pushNext = true; onFilters(true); $("#explorer").scrollIntoView(); };
     g.addEventListener("click", go);
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   }
@@ -823,12 +873,39 @@ function renderMethods() {
 // ---------- hero ----------
 function renderHero() {
   const c = fixed.counts, s = A.summarize(ctx.validRows);
-  $("#hero-stats").innerHTML = [
-    ["Recorded sales", F.int(c.all)], ["In-scope sales", F.int(c.valid)], ["Median sale price", F.usd(s.medianPrice)],
-    ["Median days on market", F.daysN(s.medianDom)], ["Towns", c.cities], ["Campus areas", c.unis],
-  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
-  $("#hero-coverage").textContent = `Historical recorded sales closed between ${c.first} and ${c.last}. Not current listings.`;
-  draw("hero-map", () => drawLocator($("#hero-map"), null, false));
+  $("#hero-stats").innerHTML = `
+    <div class="hs-lead"><dt>Median sale price, in-scope sales</dt><dd>${F.usd(s.medianPrice)}</dd></div>
+    <div><dt>Recorded sales</dt><dd>${F.int(c.all)}</dd></div>
+    <div><dt>In scope ($10K–$5M)</dt><dd>${F.int(c.valid)}</dd></div>
+    <div><dt>Median days to contract</dt><dd>${F.daysN(s.medianDom)}</dd></div>
+    <div><dt>Towns / campus areas</dt><dd>${c.cities} / ${c.unis}</dd></div>`;
+  $("#hero-coverage").textContent = `Historical recorded sales that closed between ${longDate(c.first)} and ${longDate(c.last)}. Not current listings.`;
+  draw("hero-map", () => drawHeroAtlas($("#hero-map")));
+}
+const longDate = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+// ---------- answers at a glance ----------
+function renderGlance() {
+  const r = fixed;
+  const q7 = A.q7(ctx, state.lab.q7), q8 = A.q8(ctx, state.lab.q8lo, state.lab.q8hi), q9 = A.q9(ctx, state.lab.q9c, state.lab.q9y), q10 = A.q10(ctx, state.lab.q10u, state.lab.q10b, state.lab.q10m);
+  const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const g = (q, t) => `<li><a href="#${q.toLowerCase()}"><span class="g-q">${q}</span><span class="g-a">${t}</span></a></li>`;
+  const top1 = r.q1.items.find((d) => r.q1.answer.includes(d.key)), lead2 = r.q2.items.find((d) => r.q2.answer.includes(d.key));
+  const big4 = r.q4.items.find((d) => r.q4.largest.includes(d.key)), slow5 = r.q5.items.find((d) => r.q5.slowest.includes(d.key)), fast5 = r.q5.items.find((d) => r.q5.fastest.includes(d.key));
+  const hi6 = r.q6.items.find((d) => r.q6.highest.includes(d.key)), lo6 = r.q6.items.find((d) => r.q6.lowest.includes(d.key));
+  const b7 = q7.items.find((d) => q7.answer.includes(d.key)), b8 = q8.ok ? q8.items.find((d) => q8.answer.includes(d.key)) : null;
+  $("#glance").innerHTML = `<h3 class="glance-title">Answers at a glance</h3><ol class="glance-list">
+    ${g("Q1", `<b>${esc(list(r.q1.answer))}</b> has the highest median price, ${F.usd(top1.median)}.`)}
+    ${g("Q2", `<b>${esc(list(r.q2.answer))}</b>: mean ${F.pct(lead2.gap)} above median, driven by one ${F.usdShort(r.q2.diagnosis.top.price)} record.`)}
+    ${g("Q3", `${esc(list(r.q3.changed.map((d) => `${d.key} ${d.change > 0 ? "+" : "−"}${Math.abs(d.change)}`)))} change rank.`)}
+    ${g("Q4", `<b>${esc(list(r.q4.largest.map(short)))}</b> rose most, ${F.signedPct(big4.change)}; ${esc(list(r.q4.decrease.map(short)))} fell.`)}
+    ${g("Q5", `Slowest <b>${esc(list(r.q5.slowest.map(short)))}</b> (${F.days(slow5.median)}); fastest tie: ${esc(list(r.q5.fastest.map(short)))} (${F.days(fast5.median)}).`)}
+    ${g("Q6", `Highest tax burden <b>${esc(list(r.q6.highest.map(short)))}</b> ${F.pct(hi6.burden, 2)}; lowest ${esc(list(r.q6.lowest.map(short)))} ${F.pct(lo6.burden, 2)}.`)}
+    ${g("Q7", b7 ? `${q7.beds} beds: <b>${esc(list(q7.answer))}</b> is cheapest, ${F.usd(b7.median)}.` : `${q7.beds} beds: no matching sales.`)}
+    ${g("Q8", b8 ? `${F.usdShort(q8.lo)}–${F.usdShort(q8.hi)}: <b>${esc(list(q8.answer))}</b> is fastest, ${F.days(b8.median)}.` : "Set a valid price range.")}
+    ${g("Q9", q9.total ? `${esc(q9.city)} ${q9.year}: peak in <b>${q9.peak.map((m) => MN[m - 1]).join(", ")}</b> (${q9.peakVal} sales).` : `${esc(q9.city)} ${q9.year}: no sales.`)}
+    ${g("Q10", q10.ok && q10.n ? `${esc(short(q10.uni))}, ≤${F.usdShort(q10.budget)}, ${q10.minBeds}+ beds: <b>${F.mi(q10.median)}</b> median, ${F.int(q10.n)} sales.` : "No matching sales at these settings.")}
+  </ol><p class="fine">Q7–Q10 summaries follow the settings in the Research lab below.</p>`;
 }
 
 // ---------- boot ----------
@@ -855,7 +932,7 @@ async function load() {
       garageUnknown: ctx.rawRows.filter((r) => r.garage === "unknown").length } };
   fromURL();
   status.hidden = true; $("#app").hidden = false;
-  renderHero(); renderFixed();
+  renderHero(); renderFixed(); renderGlance();
   renderLabShell(); renderQ7(); renderQ8(); renderQ9(); renderQ10();
   renderFilters(); renderExplorer(); initMap();
   renderCompare(); renderStudioShell(); renderStudio(); renderInsights(); renderMethods();
@@ -866,10 +943,25 @@ async function load() {
     [], ["Filters", chipsFor(state.f).map((c) => c.label).join("; ") || "none"], ["Scope", "In-scope sales, $10,000–$5,000,000 inclusive"]]);
   $("#sort-select").onchange = (e) => { const [k, d] = e.target.value.split("_"); state.sort = { key: k, dir: d === "asc" ? 1 : -1 }; state.page = 0; renderTable(); syncURL(true); };
   $("#open-filters").onclick = openDrawer;
-  addEventListener("popstate", () => { fromURL(); syncLabInputs(); renderQ7(); renderQ8(); renderQ9(); renderQ10(); renderFilters(); renderExplorer(); renderCompare(); renderStudioShell(); renderStudio(); });
+  setupScrollSpy();
+  addEventListener("popstate", () => { fromURL(); syncLabInputs(); renderQ7(); renderQ8(); renderQ9(); renderQ10(); renderGlance(); renderFilters(); renderExplorer(); renderCompare(); renderStudioShell(); renderStudio(); });
   if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
   let rw = innerWidth;
   new ResizeObserver(() => { if (Math.abs(innerWidth - rw) < 2) return; rw = innerWidth; for (const fn of charts.values()) fn(); if (map) map.invalidateSize(); }).observe(document.body);
+}
+// Highlight the current section and question in the navigation as the reader scrolls.
+function setupScrollSpy() {
+  const navLinks = new Map($$(".mainnav a, .qindex a").map((a) => [a, a.getAttribute("href").slice(1)]));
+  const seen = new Map();
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) seen.set(e.target.id, e.isIntersecting);
+    const sections = ["research", "lab", "explorer", "compare", "studio", "insights", "methods"];
+    const qs = Array.from({ length: 10 }, (_, i) => `q${i + 1}`);
+    const curS = sections.filter((id) => seen.get(id)).at(0), curQ = qs.filter((id) => seen.get(id)).at(0);
+    for (const [a, id] of navLinks) a.classList.toggle("active", id === curS || id === curQ);
+    const act = $(".qindex a.active"); if (act && innerWidth < 760) act.scrollIntoView({ block: "nearest", inline: "center" });
+  }, { rootMargin: "-120px 0px -55% 0px" });
+  for (const id of [...new Set(navLinks.values())]) { const el = document.getElementById(id); if (el) io.observe(el); }
 }
 function openDrawer() { $("#filters").classList.add("open"); document.body.classList.add("drawer-open"); $("#filters select, #filters input")?.focus(); }
 function closeDrawer() { $("#filters").classList.remove("open"); document.body.classList.remove("drawer-open"); $("#open-filters").focus(); }
