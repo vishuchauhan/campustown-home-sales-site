@@ -272,7 +272,29 @@ svg.chart { display: block; overflow: visible; font-family: var(--font-ui); }
 [data-theme="dark"] .leaflet-control-attribution { background: rgba(19, 30, 41, .85); color: var(--muted); }
 [data-theme="dark"] .leaflet-control-attribution a { color: var(--accent); }
 [data-theme="dark"] .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
-.ex-charts { margin-bottom: var(--s5); }
+.ex-charts { margin-bottom: var(--s5); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s5); }
+.fig-hint { font-weight: 500; font-size: .8rem; color: var(--muted); margin-left: 6px; }
+.chart .row.pick { cursor: pointer; }
+.chart .row .hit { fill: transparent; }
+.chart .row.pick:hover .hit, .chart .row.pick:focus-visible .hit { fill: var(--surface-2); }
+.chart .row.pick:focus-visible { outline: none; }
+.chart .row.sel .hit { fill: var(--accent-soft); }
+.chart .count { fill: var(--ink-2); font-size: 12px; }
+.chart .count.zero { fill: var(--muted); }
+.chart .bar.soft.below { fill: var(--accent); fill-opacity: .55; }
+.slope-chart .slope { cursor: default; transition: opacity .18s; }
+.slope-chart:has(.slope:hover, .slope:focus-visible) .slope:not(:hover):not(:focus-visible) { opacity: .22; }
+.slope-chart .slope:focus-visible { outline: none; }
+.chart .lead { fill: none; stroke: var(--line-2); stroke-width: 1; }
+.chart .slope line.hit { stroke: transparent !important; stroke-width: 12 !important; }
+.slope-chart .slope:hover line, .slope-chart .slope:focus-visible line { stroke-width: 3; stroke: var(--ink); }
+.slope-chart .slope.up:hover line, .slope-chart .slope.up:focus-visible line { stroke: var(--pos); }
+.slope-chart .slope.down:hover line, .slope-chart .slope.down:focus-visible line { stroke: var(--neg); }
+.q3-mode { margin: var(--s4) 0 0; }
+table.match td:nth-child(2) { text-align: left; white-space: nowrap; }
+.rate { display: inline-block; width: 80px; height: 8px; background: var(--surface-2); border-radius: 4px; margin-right: 8px; vertical-align: middle; overflow: hidden; }
+.rate i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+table.match tr.sel th, table.match tr.sel td { background: var(--accent-soft); }
 .table-head { display: flex; justify-content: space-between; align-items: end; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
 .table-head h3 { font-size: 1.3rem; }
 .table-tools { display: flex; gap: var(--s2); align-items: end; }
@@ -355,6 +377,7 @@ svg.chart { display: block; overflow: visible; font-family: var(--font-ui); }
   .hero { grid-template-columns: 1fr; gap: var(--s5); padding: var(--s6) 0; }
   .plate, .tool, .insight-grid { grid-template-columns: 1fr; gap: var(--s4); }
   .explorer { grid-template-columns: minmax(0, 1fr); }
+  .ex-charts { grid-template-columns: minmax(0, 1fr); }
   #open-filters { display: inline-flex; }
   .filters { position: fixed; inset: auto 0 0 0; top: auto; max-height: 88vh; z-index: 50; border-radius: 16px 16px 0 0; transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); padding-bottom: max(var(--s4), env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.2); visibility: hidden; }
   .filters.open { transform: none; visibility: visible; }

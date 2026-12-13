@@ -206,7 +206,8 @@ function renderFixed() {
   host.innerHTML = [
     plate({ id: "q1", q: "Q1", headline: "The price of a college town", question: "Which city has the highest median sale price? Show the median sale price of every city.", scope: "In-scope sales, $10,000–$5,000,000" }),
     plate({ id: "q2", q: "Q2", headline: "When averages tell a different story", question: "Using all rows (no price rule), which city's mean sale price is furthest above its median, as a percent of the median? Show the mean and median of every city, and explain what causes the largest gap.", scope: "All recorded sales, no price rule" }),
-    plate({ id: "q3", q: "Q3", headline: "How analytical scope changes market rankings", question: "Rank the cities by mean sale price twice: once using all rows, and once using only sales from $10,000 to $5,000,000, inclusive. Which cities change rank, and by how many positions? Rank 1 is the highest mean.", scope: "All recorded sales vs in-scope sales" }),
+    plate({ id: "q3", q: "Q3", headline: "How analytical scope changes market rankings", question: "Rank the cities by mean sale price twice: once using all rows, and once using only sales from $10,000 to $5,000,000, inclusive. Which cities change rank, and by how many positions? Rank 1 is the highest mean.", scope: "All recorded sales vs in-scope sales",
+      controls: `<div class="seg-row q3-mode" role="radiogroup" aria-label="Chart view"><label><input type="radio" name="q3mode" value="rank" checked><span>Show ranks</span></label><label><input type="radio" name="q3mode" value="value"><span>Show mean prices</span></label></div>` }),
     plate({ id: "q4", q: "Q4", headline: "Markets in motion", question: "For each campus area, what was the percent change in median sale price from 2024 to 2025? Which campus area had the largest increase, and which had a decrease?", scope: "In-scope sales, sale year 2024 and 2025" }),
     plate({ id: "q5", q: "Q5", headline: "The speed of selling", question: "For each campus area, what is the median days on market? Which campus area is the slowest (highest median), and which is the fastest (lowest median)?", scope: "In-scope sales with both a list and a contract date" }),
     plate({ id: "q6", q: "Q6", headline: "The hidden cost of homeownership", question: "For each campus area, what is the total annual property tax as a percent of the total sale price? Which campus area has the highest tax burden, and which has the lowest?", scope: "In-scope sales with 0 < tax < 10% of price" }),
@@ -240,9 +241,12 @@ function renderFixed() {
   $("#q3-answer").innerHTML = `<p><strong>${movers.length} cities change rank.</strong> ${movers.map((d) => `<strong>${esc(d.key)}</strong> ${d.change > 0 ? "rises" : "falls"} ${Math.abs(d.change)} position${Math.abs(d.change) === 1 ? "" : "s"} (${d.rankAll} → ${d.rankValid})`).join("; ")}. The other ${ctx.cities.length - movers.length} keep their rank.</p>
     <p>Applying the scope removes ${F.int(ctx.rawRows.length - ctx.validRows.length)} sales. Athens loses the most from its mean because it held the largest out-of-scope sale.</p>`;
   $("#q3-title").textContent = "Rank by mean sale price: all recorded sales (left) vs in-scope sales (right)";
-  draw("q3-chart", () => C.slope($("#q3-chart"), { title: "City rank by mean sale price, before and after the price scope", leftTitle: "All sales", rightTitle: "In-scope",
-    items: r3.items.map((d) => ({ key: d.key, label: d.key, short: d.key.replace(/, ..$/, ""), left: d.rankAll, right: d.rankValid, hi: d.change !== 0,
-      tip: `${d.key}: rank ${d.rankAll} → ${d.rankValid}; mean ${F.usd(d.meanAll)} → ${F.usd(d.meanValid)}` })) }));
+  const q3draw = () => C.slope($("#q3-chart"), { title: "City rank by mean sale price, before and after the price scope", leftTitle: "All sales", rightTitle: "In-scope",
+    mode: $("input[name=q3mode]:checked").value, format: F.usdShort,
+    items: r3.items.map((d) => ({ key: d.key, label: d.key, short: d.key.replace(/, ..$/, ""), left: d.rankAll, right: d.rankValid, leftVal: d.meanAll, rightVal: d.meanValid, hi: d.change !== 0,
+      tip: `${d.key}: rank ${d.rankAll} → ${d.rankValid}; mean ${F.usd(d.meanAll)} → ${F.usd(d.meanValid)}` })) });
+  draw("q3-chart", q3draw);
+  $$("input[name=q3mode]").forEach((r) => (r.onchange = () => { $("#q3-title").textContent = r.value === "rank" ? "Rank by mean sale price: all recorded sales (left) vs in-scope sales (right)" : "Mean sale price: all recorded sales (left) vs in-scope sales (right), one shared scale"; q3draw(); }));
   $("#q3-table").innerHTML = smallTable(["City", "Mean, all", "Rank", "Mean, in-scope", "Rank", "Change"], r3.items.map((d) => [d.key, F.usd(d.meanAll), d.rankAll, F.usd(d.meanValid), d.rankValid, d.change ? (d.change > 0 ? `up ${d.change}` : `down ${-d.change}`) : "—"]));
   $("#q3-method").innerHTML = `<p>Rank 1 is the highest mean. Tied means would share a rank (competition ranking); none tie here. Change = all-sales rank − in-scope rank, so a positive change means the city moved up.</p>`;
   $("#q3-ev").onclick = () => evidence({ title: "Q3 · Rank changes", file: "q3", value: movers.map((d) => `${d.key} ${d.change > 0 ? "+" : ""}${d.change}`).join(", "), formula: "rank = 1 + number of cities with a higher mean", scope: r3.meta.scope, n: `${F.int(ctx.rawRows.length)} recorded / ${F.int(ctx.validRows.length)} in-scope`, table: { head: ["City", "Mean all", "Rank all", "Mean in-scope", "Rank in-scope", "Change"], rows: r3.items.map((d) => [d.key, Math.round(d.meanAll), d.rankAll, Math.round(d.meanValid), d.rankValid, d.change]) } });
@@ -253,7 +257,7 @@ function renderFixed() {
     <p>${r4.decrease.length ? `<strong>${r4.decrease.length} campus area${r4.decrease.length > 1 ? "s" : ""} decreased:</strong> ${r4.items.filter((d) => d.change < 0).map((d) => `${esc(short(d.key))} (${F.signedPct(d.change)})`).join(" and ")}.` : "No campus area decreased."} These compare the homes that sold in each year, not the same homes revalued.</p>`;
   $("#q4-title").textContent = "Change in median sale price, 2024 to 2025, by campus area";
   draw("q4-chart", () => C.diverging($("#q4-chart"), { title: "Percent change in median sale price 2024–2025", xLabel: "Change in median sale price (%)", format: (v) => `${v}%`,
-    items: r4.items.map((d) => ({ label: short(d.key), value: d.change, valueLabel: F.signedPct(d.change), hi: r4.largest.includes(d.key) || d.change < 0,
+    items: r4.items.map((d) => ({ label: short(d.key), value: d.change, valueLabel: F.signedPct(d.change), detail: `${F.usdShort(d.m2024)} → ${F.usdShort(d.m2025)}`, hi: r4.largest.includes(d.key) || d.change < 0,
       tip: `${d.key}: ${F.usd(d.m2024)} (2024, ${plural(d.n2024, "sale")}) → ${F.usd(d.m2025)} (2025, ${plural(d.n2025, "sale")}), ${F.signedPct(d.change)}` })) }));
   $("#q4-table").innerHTML = smallTable(["Campus area", "2024 median", "2025 median", "Change"], r4.items.map((d) => [d.key, F.usd(d.m2024), F.usd(d.m2025), F.signedPct(d.change)]));
   $("#q4-method").innerHTML = `<p>The year comes from <code>sale_date</code>. Change = (median 2025 − median 2024) ÷ median 2024 × 100, per <code>university</code>.</p>`;
@@ -320,9 +324,10 @@ function renderQ7() {
     : `<p class="empty">No in-scope sale has exactly ${r.beds} bedrooms. Choose another number.</p>`;
   $("#q7-title").textContent = `Median sale price by city, homes with exactly ${r.beds} bedroom${r.beds === 1 ? "" : "s"}`;
   draw("q7-chart", () => C.hbar($("#q7-chart"), { title: $("#q7-title").textContent, xLabel: "Median sale price (US dollars)", format: F.usd, tickFormat: F.usdShort,
-    items: r.items.map((d) => ({ label: d.key, value: d.median, valueLabel: `${F.usd(d.median)} · ${F.int(d.n)}`, hi: r.answer.includes(d.key), empty: "No sales (0)", tip: d.n ? `${d.key}: median ${F.usd(d.median)} from ${plural(d.n, "sale")}` : `${d.key}: no sales` })) }));
+    countLabel: "Sales",
+    items: r.items.map((d) => ({ label: d.key, value: d.median, valueLabel: F.usd(d.median), count: d.n, hi: r.answer.includes(d.key), empty: "No sales", tip: d.n ? `${d.key}: median ${F.usd(d.median)} from ${plural(d.n, "sale")}` : `${d.key}: no sales` })) }));
   $("#q7-table").innerHTML = smallTable(["City", "Median price", "Sales"], r.items.map((d) => [d.key + hiMark(r.answer.includes(d.key)), d.n ? F.usd(d.median) : "No sales", F.int(d.n)]));
-  $("#q7-method").innerHTML = `<p>Bedrooms must equal the selected number exactly (not "at least"). Labels show the median and, after the dot, the number of sales. Cities with no matching sale show "No sales", never $0.</p>`;
+  $("#q7-method").innerHTML = `<p>Bedrooms must equal the selected number exactly (not "at least"). The right-hand column is the number of sales behind each median. Cities with no matching sale show "No sales", never $0.</p>`;
   $("#q7-ev").onclick = () => evidence({ title: "Q7 · Lowest median for a bedroom count", file: `q7-${r.beds}-beds`, value: withSales.length ? `${list(r.answer)}: ${F.usd(best.median)}` : "No matching sales", formula: "median(sale_price) per city where beds = selected", scope: r.meta.scope, filters: `beds = ${r.beds}`, n: `${F.int(r.meta.n)} sales`, table: { head: ["City", "Median sale price", "Sales"], rows: r.items.map((d) => [d.key, d.median == null ? "" : Math.round(d.median), d.n]) } });
 }
 function renderQ8() {
@@ -340,10 +345,11 @@ function renderQ8() {
     : `<p class="empty">No in-scope sale with both dates falls between ${range}.${scopeNote} Widen the range.</p>`;
   $("#q8-title").textContent = `Median days on market by city, sales ${range}`;
   draw("q8-chart", () => C.lollipop($("#q8-chart"), { title: $("#q8-title").textContent, xLabel: "Median days from listing to contract", format: F.daysN,
-    items: r.items.map((d) => ({ label: d.key, value: d.median, valueLabel: `${F.days(d.median)} · ${F.int(d.n)}`, hi: r.answer.includes(d.key), tag: r.answer.includes(d.key) ? "Fastest:" : "", empty: "No sales (0)",
+    countLabel: "Sales used",
+    items: r.items.map((d) => ({ label: d.key, value: d.median, valueLabel: F.days(d.median), count: d.n, hi: r.answer.includes(d.key), tag: r.answer.includes(d.key) ? "Fastest:" : "", empty: "No sales",
       tip: d.n ? `${d.key}: median ${F.days(d.median)} from ${plural(d.n, "sale")} with both dates (${F.int(d.nInRange)} in range)` : `${d.key}: no sales with both dates in range` })) }));
   $("#q8-table").innerHTML = smallTable(["City", "Median days", "Sales used"], r.items.map((d) => [d.key + hiMark(r.answer.includes(d.key)), d.n ? F.daysN(d.median) : "No sales", F.int(d.n)]));
-  $("#q8-method").innerHTML = `<p>Both ends of the range are included. You can type any amount; the $10,000–$5,000,000 scope still applies. Days on market needs both dates. The number after the dot is the count of sales behind each median.</p>`;
+  $("#q8-method").innerHTML = `<p>Both ends of the range are included. You can type any amount; the $10,000–$5,000,000 scope still applies. Days on market needs both dates. The right-hand column counts the sales behind each median.</p>`;
   $("#q8-ev").onclick = () => evidence({ title: "Q8 · Fastest market in a price range", file: "q8", value: used.length ? `${list(r.answer)}: ${F.days(best.median)}` : "No matching sales", formula: "median(contract_date − list_date) per city, lo ≤ price ≤ hi", scope: r.meta.scope, filters: `price ${range}`, n: `${F.int(r.meta.n)} sales with both dates`, excluded: `${F.int(r.meta.nInRange - r.meta.n)} in-range sales lack a date`, table: { head: ["City", "Median days", "Sales used", "Sales in range"], rows: r.items.map((d) => [d.key, d.median ?? "", d.n, d.nInRange]) } });
 }
 function renderQ9() {
@@ -354,7 +360,7 @@ function renderQ9() {
     ? `<p>In <strong>${r.year}</strong>, <strong>${esc(r.city)}</strong> recorded <strong>${plural(r.total, "sale")}</strong>. The busiest month ${r.peak.length > 1 ? "was a tie between" : "was"} <strong>${esc(list(peakNames))}</strong>, with <strong>${plural(r.peakVal, "sale")}</strong>${r.peak.length > 1 ? " each" : ""}.${r.outOfScope ? ` This count includes ${plural(r.outOfScope, "sale")} outside the price scope, as the question asks for all rows.` : ""}</p>${r.year === 2026 || r.year === 2023 ? `<p class="warn">${r.year === 2026 ? "The data was collected in March 2026, so 2026 covers only January to March." : "Sale dates start in late March 2023, so early 2023 is not covered."}</p>` : ""}`
     : `<p class="empty">${esc(r.city)} has no recorded sales in ${r.year}. Choose another year.</p>`;
   $("#q9-title").textContent = `Recorded sales per month, ${r.city}, ${r.year}`;
-  draw("q9-chart", () => C.columns($("#q9-chart"), { title: $("#q9-title").textContent, yLabel: "Sales recorded", xLabel: `Month of sale_date, ${r.year}`,
+  draw("q9-chart", () => C.columns($("#q9-chart"), { title: $("#q9-title").textContent, yLabel: "Sales recorded", xLabel: `Month of sale_date, ${r.year}`, note: `Total ${r.year}: ${plural(r.total, "sale")}`,
     items: r.months.map((m) => ({ label: m.key, value: m.count, hi: r.peak.includes(m.month), tip: `${names[m.month - 1]} ${r.year}: ${plural(m.count, "sale")}` })) }));
   $("#q9-table").innerHTML = smallTable(["Month", "Sales"], r.months.map((m) => [names[m.month - 1] + hiMark(r.peak.includes(m.month)), m.count]).concat([["Total", r.total]]));
   $("#q9-method").innerHTML = `<p>Year and month come from <code>sale_date</code>. Every recorded sale counts, with no price rule; the ${F.int(ctx.rawRows.filter((x) => x.saleYear == null).length)} rows without a sale date cannot be placed in a month. All twelve months are shown, including months with no sales. One year is too short to call a pattern seasonal.</p>`;
@@ -495,9 +501,20 @@ function renderExplorer() {
   </dl>` : `<div class="empty-state"><p><strong>No sales match these filters.</strong> Remove a filter chip above or reset all filters.</p></div>`;
   renderMapState();
   const byCity = A.groupSummary(exResult.rows, (r) => r.cityKey, ctx.cities).filter((d) => d.n > 0).sort((a, b) => b.medianPrice - a.medianPrice);
-  if (byCity.length) draw("ex-chart-city", () => C.hbar($("#ex-chart-city"), { title: "Median sale price by town, filtered", xLabel: "Median sale price (US dollars)", format: F.usd, tickFormat: F.usdShort, rowH: 24,
-    items: byCity.map((d) => ({ label: d.key, value: d.medianPrice, valueLabel: `${F.usd(d.medianPrice)} · ${F.int(d.n)}`, hi: d.key === state.f.city, tip: `${d.key}: median ${F.usd(d.medianPrice)} from ${plural(d.n, "sale")}` })) }));
-  else { $("#ex-chart-city").innerHTML = `<p class="empty">No sales to chart.</p>`; charts.delete("ex-chart-city"); }
+  if (byCity.length) {
+    draw("ex-chart-city", () => C.hbar($("#ex-chart-city"), { title: "Median sale price by town, filtered", xLabel: "Median sale price (US dollars)", format: F.usd, tickFormat: F.usdShort, rowH: 24, countLabel: "Sales", clickable: true,
+      items: byCity.map((d) => ({ key: d.key, label: d.key, value: d.medianPrice, valueLabel: F.usd(d.medianPrice), count: d.n, hi: d.key === state.f.city, sel: d.key === state.f.city, tip: `${d.key}: median ${F.usd(d.medianPrice)} from ${plural(d.n, "sale")}. Select to filter.` })) }));
+    const prices = exResult.rows.map((r) => r.price).sort((a, b) => a - b);
+    const cap = Math.max(100000, Math.ceil(prices[Math.floor(prices.length * 0.98)] / 100000) * 100000);
+    const bw = cap <= 600000 ? 25000 : cap <= 1500000 ? 50000 : 100000;
+    draw("ex-chart-dist", () => C.histogram($("#ex-chart-dist"), { title: "Distribution of sale prices, filtered", values: prices.map((p) => Math.min(p, cap - 1)), median: s.medianPrice, binWidth: bw, domain: [0, cap],
+      xLabel: `Sale price (last bar: ${F.usdShort(cap)}+)`, tickFormat: F.usdShort, medianLabel: `Median ${F.usd(s.medianPrice)}`,
+      tipFormat: (b) => `${F.usd(b.x0)}–${F.usd(b.x1 - 1)}${b.x1 >= cap ? " and above" : ""}: ${plural(b.n, "sale")}` }));
+  } else { for (const id of ["ex-chart-city", "ex-chart-dist"]) { $("#" + id).innerHTML = `<p class="empty">No sales to chart.</p>`; charts.delete(id); } }
+  for (const g of $$("#ex-chart-city [data-key]")) {
+    g.addEventListener("click", () => selectCity(g.dataset.key));
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCity(g.dataset.key); } });
+  }
   renderTable();
 }
 
@@ -758,10 +775,10 @@ function renderStudioShell() {
   $("#fx").onchange = renderFrontier; $("#fy").onchange = renderFrontier;
 }
 const FRONT_METRICS = [
-  { k: "medianPrice", label: "Median sale price (lower is better for buyers)", short: "Median price", fmt: F.usdShort, full: F.usd },
-  { k: "medianMiles", label: "Median miles to campus (lower is closer)", short: "Median miles", fmt: (v) => v.toFixed(1), full: F.mi },
-  { k: "medianDom", label: "Median days on market (lower = faster sales; a seller's view)", short: "Median days on market", fmt: (v) => v, full: F.days },
-  { k: "taxBurden", label: "Tax burden (lower is cheaper to hold)", short: "Tax burden", fmt: (v) => `${v.toFixed(1)}%`, full: (v) => F.pct(v, 2) },
+  { k: "medianPrice", label: "Median sale price", short: "Median sale price (US dollars)", fmt: F.usdShort, full: F.usd, why: "lower costs a buyer less" },
+  { k: "medianMiles", label: "Median miles to campus", short: "Median miles to campus", fmt: (v) => v.toFixed(1), full: F.mi, why: "lower is closer to campus" },
+  { k: "medianDom", label: "Median days on market", short: "Median days on market", fmt: (v) => v, full: F.days, why: "lower means homes sell faster, which suits a seller; a buyer may prefer more time" },
+  { k: "taxBurden", label: "Property tax burden", short: "Property tax burden (%)", fmt: (v) => `${v.toFixed(1)}%`, full: (v) => F.pct(v, 2), why: "lower costs less each year" },
 ];
 function renderStudio() {
   const S = state.studio;
@@ -777,8 +794,9 @@ function renderStudio() {
   if (curve.total) draw("unlock-chart", () => C.stepCurve($("#unlock-chart"), { title: "Budget unlock curve", prices: curve.prices, budget, atBudget: at, format: F.usdShort, xLabel: "Maximum budget (US dollars)", yLabel: "Matching sales", xmax: Math.max(curve.prices.at(-1), budget || 0) }));
   else { $("#unlock-chart").innerHTML = ""; charts.delete("unlock-chart"); }
   const lab = A.decisionLab(ctx, { budget: S.sb, minBeds: S.sm, maxMiles: S.sd }, "uni");
-  $("#match-table").innerHTML = smallTable(["Campus area", "Matches", "Eligible", "Match rate", "Median price", "Median miles", "Median days on market"],
-    lab.map((d) => [short(d.key), F.int(d.matches), F.int(d.eligible), F.pct(d.rate), F.usd(d.medianPrice), F.mi(d.medianMiles), F.daysN(d.medianDom)]));
+  const maxRate = Math.max(...lab.map((d) => d.rate || 0), 1);
+  $("#match-table").innerHTML = `<table class="mini match"><thead><tr><th scope="col">Campus area</th><th scope="col">Historical match rate</th><th scope="col">Matches / eligible</th><th scope="col">Median price</th><th scope="col">Median miles</th><th scope="col">Median days on market</th></tr></thead><tbody>${lab.map((d) => `<tr${d.key === S.su ? ' class="sel"' : ""}><th scope="row">${esc(short(d.key))}</th><td><span class="rate"><i style="width:${(100 * (d.rate || 0)) / maxRate}%"></i></span>${F.pct(d.rate)}</td><td>${F.int(d.matches)} / ${F.int(d.eligible)}</td><td>${F.usd(d.medianPrice)}</td><td>${F.mi(d.medianMiles)}</td><td>${F.daysN(d.medianDom)}</td></tr>`).join("")}</tbody></table>
+  <p class="fine">Read a row as "your requirements matched X of Y historical in-scope sales in this area". It is not current availability or a chance of buying.</p>`;
   $("#match-dl").onclick = () => download("campusatlas-decision-lab.csv", [["Campus area", "Matching sales", "Eligible in-scope sales", "Match rate %", "Median price", "Median miles", "Median days on market", "Budget", "Min beds", "Max miles"],
     ...lab.map((d) => [d.key, d.matches, d.eligible, d.rate?.toFixed(1), d.medianPrice ?? "", d.medianMiles ?? "", d.medianDom ?? "", S.sb, S.sm, S.sd])]);
   renderFrontier();
@@ -790,7 +808,7 @@ function renderFrontier() {
   const res = A.pareto(pts, fx, fy, "min", "min");
   const eff = res.filter((p) => p.efficient);
   $("#frontier-title").textContent = `${mx.short} vs ${my.short} by town, in-scope sales`;
-  $("#frontier-answer").innerHTML = fx === fy ? `<p class="empty">Choose two different measures.</p>` : `<p><strong>${eff.length} efficient town${eff.length === 1 ? "" : "s"}:</strong> ${esc(list(eff.sort((a, b) => a[fx] - b[fx]).map((p) => p.key)))}. Every other town is beaten on both measures by at least one of these.</p>`;
+  $("#frontier-answer").innerHTML = fx === fy ? `<p class="empty">Choose two different measures.</p>` : `<p><strong>${eff.length} efficient town${eff.length === 1 ? "" : "s"}:</strong> ${esc(list(eff.sort((a, b) => a[fx] - b[fx]).map((p) => p.key)))}. Every other town is beaten on both measures by at least one of these.</p><p class="fine">Lower is treated as better on both axes: for ${mx.label.toLowerCase()}, ${mx.why}; for ${my.label.toLowerCase()}, ${my.why}.</p>`;
   if (fx !== fy) draw("frontier-chart", () => C.scatter($("#frontier-chart"), { title: $("#frontier-title").textContent, xLabel: mx.short, yLabel: my.short, xFormat: mx.fmt, yFormat: my.fmt,
     points: res.map((p) => ({ label: p.key, short: p.key.replace(/, ..$/, ""), x: p[fx], y: p[fy], size: p.n, hi: p.efficient, tip: `${p.key}: ${mx.full(p[fx])}, ${my.full(p[fy])}, ${plural(p.n, "sale")}${p.efficient ? " (efficient)" : `; beaten by ${p.dominatedBy.slice(0, 3).join(", ")}`}` })) }));
 }

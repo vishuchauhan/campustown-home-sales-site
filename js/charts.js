@@ -39,22 +39,28 @@ function xAxis(x, ticks, y0, y1, fmt, label, w, left) {
   return s;
 }
 
-// Ranked horizontal bars. items: {label, value|null, valueLabel, hi, sub, tip}
+// Ranked horizontal bars. items: {key, label, value|null, valueLabel, hi, count, tip}
+// o.countLabel adds a right-hand column of sales counts; o.clickable makes rows selectable.
 export function hbar(el, o) {
-  const items = o.items, rowH = o.rowH || 26, top = 8, bottom = 44;
-  const { w, h, open } = frame(el, { height: top + items.length * rowH + bottom, title: o.title, desc: o.desc });
-  const lw = labelWidth(w, items), right = Math.min(150, w * 0.26);
+  const items = o.items, rowH = o.rowH || 26, top = o.countLabel ? 22 : 8, bottom = 44;
+  const { w, open } = frame(el, { height: top + items.length * rowH + bottom, title: o.title, desc: o.desc });
+  const lw = labelWidth(w, items), cc = o.countLabel ? (w < 480 ? 46 : 64) : 0;
+  const right = Math.min(118, w * 0.24) + cc;
   const max = Math.max(...items.map((d) => d.value ?? 0), 0) || 1;
   const ticks = niceTicks(0, max, w < 480 ? 3 : 5);
   const x = scale(0, ticks.at(-1), lw, w - right);
   let s = open + xAxis(x, ticks, top, top + items.length * rowH, o.tickFormat || o.format, o.xLabel, w - right, lw);
+  if (cc) s += text(w - 4, 12, o.countLabel, "axis-label", "end");
   items.forEach((d, i) => {
-    const y = top + i * rowH, cy = y + rowH / 2;
+    const y = top + i * rowH, cy = y + rowH / 2, k = d.key ? ` data-key="${esc(d.key)}"` : "";
+    s += `<g class="row${o.clickable ? " pick" : ""}${d.sel ? " sel" : ""}"${k}${o.clickable ? ` tabindex="0" role="button" aria-pressed="${!!d.sel}" aria-label="${esc(d.label)}: ${esc(d.valueLabel || "no sales")}"` : ""}>`;
+    if (o.clickable) s += `<rect class="hit" x="0" y="${y}" width="${w}" height="${rowH}"/>`;
     s += text(lw - 8, cy + 4, d.label, `cat${d.hi ? " cat-hi" : ""}`, "end");
-    if (d.value == null) { s += text(lw + 6, cy + 4, d.empty || "No sales", "note"); return; }
+    if (cc) s += text(w - 4, cy + 4, d.count == null ? "" : d.count.toLocaleString("en-US"), `count${d.count === 0 ? " zero" : ""}`, "end");
+    if (d.value == null) { s += text(lw + 6, cy + 4, d.empty || "No sales", "note") + "</g>"; return; }
     const bw = Math.max(1.5, x(d.value) - lw);
     s += `<rect class="bar${d.hi ? " hi" : ""}" x="${lw}" y="${y + 4}" width="${bw}" height="${rowH - 8}" rx="2"${tip(d.tip)}/>`;
-    s += text(lw + bw + 6, cy + 4, (d.hi ? "★ " : "") + d.valueLabel, `val${d.hi ? " val-hi" : ""}`);
+    s += text(lw + bw + 6, cy + 4, (d.hi ? "★ " : "") + d.valueLabel, `val${d.hi ? " val-hi" : ""}`) + "</g>";
   });
   el.innerHTML = s + "</svg>";
 }
@@ -81,33 +87,87 @@ export function dumbbell(el, o) {
   el.innerHTML = s + "</svg>";
 }
 
-// Slope chart of ranks. items: {key,label, left, right (ranks), leftVal, rightVal, hi, tip}
+// Spread label positions so neighbours are at least `gap` apart, staying inside [lo, hi].
+function spread(ys, gap, lo, hi) {
+  const idx = ys.map((y, i) => [y, i]).sort((a, b) => a[0] - b[0]), out = Array(ys.length);
+  let pos = idx.map(([y]) => y);
+  for (let i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1] + gap);
+  const over = pos.at(-1) - hi; if (over > 0) pos = pos.map((p) => p - over);
+  for (let i = pos.length - 2; i >= 0; i--) pos[i] = Math.min(pos[i], pos[i + 1] - gap);
+  if (pos[0] < lo) { const d = lo - pos[0]; pos = pos.map((p) => p + d); }
+  idx.forEach(([, i], k) => (out[i] = pos[k]));
+  return out;
+}
+
+// Slope chart. items: {key, label, short, left, right (ranks), leftVal, rightVal, hi, tip}
+// o.mode "rank" positions by rank; "value" positions by the two values on one shared scale.
+// Switching mode tweens positions from the previous layout (final labels only, never interpolated).
 export function slope(el, o) {
   const items = o.items, n = Math.max(...items.flatMap((d) => [d.left, d.right])), rowH = 24, top = 42, bottom = 16;
   const { w, open } = frame(el, { height: top + n * rowH + bottom, title: o.title, desc: o.desc });
-  const narrow = w < 520, pad = narrow ? Math.min(112, w * 0.3) : 170;
-  const xL = pad, xR = w - pad, y = (r) => top + (r - 0.5) * rowH;
+  const h = top + n * rowH + bottom, narrow = w < 520, pad = narrow ? Math.min(112, w * 0.3) : 170;
+  const xL = pad, xR = w - pad;
+  let yL, yR;
+  if (o.mode === "value") {
+    const vals = items.flatMap((d) => [d.leftVal, d.rightVal]), lo = Math.min(...vals), hi = Math.max(...vals);
+    const sc = scale(lo, hi, h - bottom - rowH / 2, top + rowH / 2);
+    yL = (d) => sc(d.leftVal); yR = (d) => sc(d.rightVal);
+  } else { yL = (d) => top + (d.left - 0.5) * rowH; yR = (d) => top + (d.right - 0.5) * rowH; }
   let s = open + text(xL, 18, o.leftTitle, "axis-label", "middle") + text(xR, 18, o.rightTitle, "axis-label", "middle");
   const order = [...items].sort((a, b) => (a.hi === b.hi ? 0 : a.hi ? 1 : -1));
+  const showLab = (d) => o.mode !== "value" || d.hi || !narrow;
+  // In value mode, labels are spread apart and joined to their points by short leaders.
+  const labY = new Map();
+  if (o.mode === "value") {
+    const shown = order.filter(showLab);
+    const L = spread(shown.map(yL), 14, top, h - bottom), R = spread(shown.map(yR), 14, top, h - bottom);
+    shown.forEach((d, i) => labY.set(d.key, [L[i], R[i]]));
+  }
   for (const d of order) {
     const cls = d.hi ? (d.right < d.left ? "up" : "down") : "";
-    s += `<g class="slope ${cls}" data-key="${esc(d.key)}"${tip(d.tip)}>`;
-    s += `<line x1="${xL}" x2="${xR}" y1="${y(d.left)}" y2="${y(d.right)}"/>`;
-    s += `<circle cx="${xL}" cy="${y(d.left)}" r="4"/><circle cx="${xR}" cy="${y(d.right)}" r="4"/>`;
     const lab = narrow ? d.short || d.label : d.label;
-    s += text(xL - 9, y(d.left) + 4, `${d.left}. ${lab}`, "cat", "end");
     const move = d.hi ? (d.right < d.left ? ` ▲${d.left - d.right}` : ` ▼${d.right - d.left}`) : "";
-    s += text(xR + 9, y(d.right) + 4, narrow ? `${d.right}.${move}` : `${d.right}. ${lab}${move}`, `cat${d.hi ? " cat-hi" : ""}`);
+    const lt = o.mode === "value" ? `${lab} ${o.format(d.leftVal)}` : `${d.left}. ${lab}`;
+    const rt = o.mode === "value" ? (narrow ? `${o.format(d.rightVal)}${move}` : `${o.format(d.rightVal)} ${lab}${move}`) : narrow ? `${d.right}.${move}` : `${d.right}. ${lab}${move}`;
+    s += `<g class="slope ${cls}" data-key="${esc(d.key)}" tabindex="0"${tip(d.tip)}>`;
+    s += `<line x1="${xL}" x2="${xR}" y1="${yL(d)}" y2="${yR(d)}"/><line class="hit" x1="${xL}" x2="${xR}" y1="${yL(d)}" y2="${yR(d)}"/>`;
+    s += `<circle cx="${xL}" cy="${yL(d)}" r="4"/><circle cx="${xR}" cy="${yR(d)}" r="4"/>`;
+    if (showLab(d)) {
+      const [ll, rr] = labY.get(d.key) || [yL(d), yR(d)];
+      if (o.mode === "value") s += `<path class="lead" d="M${xL - 5},${yL(d)} L${xL - 14},${ll}"/><path class="lead" d="M${xR + 5},${yR(d)} L${xR + 14},${rr}"/>`;
+      const off = o.mode === "value" ? 17 : 9;
+      s += text(xL - off, ll + 4, lt, "cat lab-l", "end") + text(xR + off, rr + 4, rt, `cat lab-r${d.hi ? " cat-hi" : ""}`);
+    }
     s += `</g>`;
   }
+  const prev = el.__slopePos;
   el.innerHTML = s + "</svg>";
+  el.firstElementChild.classList.add("slope-chart");
+  const next = new Map(items.map((d) => [d.key, [yL(d), yR(d)]]));
+  el.__slopePos = next;
+  if (!prev || prev.w !== w || matchMedia("(prefers-reduced-motion: reduce)").matches) { next.w = w; return; }
+  next.w = w;
+  const t0 = performance.now(), dur = 450, ease = (t) => 1 - (1 - t) ** 3;
+  const frameFn = (now) => {
+    const k = ease(Math.min(1, (now - t0) / dur));
+    for (const g of el.querySelectorAll("g.slope")) {
+      const a = prev.get(g.dataset.key), b = next.get(g.dataset.key);
+      if (!a || !b) continue;
+      const l = a[0] + (b[0] - a[0]) * k, r = a[1] + (b[1] - a[1]) * k;
+      const cs = g.querySelectorAll("circle"), ts = g.querySelectorAll("text");
+      for (const ln of g.querySelectorAll("line")) { ln.setAttribute("y1", l); ln.setAttribute("y2", r); } cs[0].setAttribute("cy", l); cs[1].setAttribute("cy", r);
+      if (o.mode !== "value") { if (ts[0]) ts[0].setAttribute("y", l + 4); if (ts[1]) ts[1].setAttribute("y", r + 4); }
+    }
+    if (k < 1) requestAnimationFrame(frameFn);
+  };
+  requestAnimationFrame(frameFn);
 }
 
 // Diverging bars around zero. items: {label, value, hi, tip, valueLabel}
 export function diverging(el, o) {
   const items = o.items, rowH = 28, top = 8, bottom = 44;
   const { w, open } = frame(el, { height: top + items.length * rowH + bottom, title: o.title, desc: o.desc });
-  const lw = labelWidth(w, items, 190), pad = 52;
+  const lw = labelWidth(w, items, 190), pad = w > 620 ? 150 : 52;
   const m = Math.max(...items.map((d) => Math.abs(d.value))) || 1;
   const ticks = niceTicks(-m, m, w < 480 ? 4 : 6);
   const x = scale(ticks[0], ticks.at(-1), lw + pad, w - pad);
@@ -118,23 +178,26 @@ export function diverging(el, o) {
     s += text(lw - 8, cy + 4, d.label, `cat${d.hi ? " cat-hi" : ""}`, "end");
     const cls = d.value >= 0 ? "pos" : "neg";
     s += `<rect class="bar ${cls}${d.hi ? " hi" : ""}" x="${Math.min(x0, x1)}" y="${yy + 5}" width="${Math.max(1.5, Math.abs(x1 - x0))}" height="${rowH - 10}" rx="2"${tip(d.tip)}/>`;
-    s += text(d.value >= 0 ? x1 + 6 : x1 - 6, cy + 4, d.valueLabel, `val ${cls}-text${d.hi ? " val-hi" : ""}`, d.value >= 0 ? "start" : "end");
+    const lab = w > 620 && d.detail ? `${d.valueLabel}  ${d.detail}` : d.valueLabel;
+    s += text(d.value >= 0 ? x1 + 6 : x1 - 6, cy + 4, lab, `val ${cls}-text${d.hi ? " val-hi" : ""}`, d.value >= 0 ? "start" : "end");
   });
   el.innerHTML = s + "</svg>";
 }
 
 // Lollipop / dot plot. items: {label, value|null, hi, tag, tip, valueLabel}; o.stem toggles stems
 export function lollipop(el, o) {
-  const items = o.items, rowH = o.rowH || 26, top = 8, bottom = 44;
+  const items = o.items, rowH = o.rowH || 26, top = o.countLabel ? 22 : 8, bottom = 44;
   const { w, open } = frame(el, { height: top + items.length * rowH + bottom, title: o.title, desc: o.desc });
-  const lw = labelWidth(w, items), right = Math.min(170, w * 0.3);
+  const lw = labelWidth(w, items), cc = o.countLabel ? (w < 480 ? 46 : 64) : 0, right = Math.min(150, w * 0.3) + cc;
   const vals = items.map((d) => d.value).filter((v) => v != null);
   const ticks = niceTicks(o.zero === false ? Math.min(...vals) * 0.9 : 0, Math.max(...vals, 1), w < 480 ? 3 : 5);
   const x = scale(ticks[0], ticks.at(-1), lw, w - right);
   let s = open + xAxis(x, ticks, top, top + items.length * rowH, o.tickFormat || o.format, o.xLabel, w - right, lw);
+  if (cc) s += text(w - 4, 12, o.countLabel, "axis-label", "end");
   items.forEach((d, i) => {
     const cy = top + i * rowH + rowH / 2;
     s += text(lw - 8, cy + 4, d.label, `cat${d.hi ? " cat-hi" : ""}`, "end");
+    if (cc) s += text(w - 4, cy + 4, d.count == null ? "" : d.count.toLocaleString("en-US"), `count${d.count === 0 ? " zero" : ""}`, "end");
     if (d.value == null) { s += text(lw + 6, cy + 4, d.empty || "No sales", "note"); return; }
     if (o.stem !== false) s += `<line class="stem${d.hi ? " hi" : ""}" x1="${x(ticks[0])}" x2="${x(d.value)}" y1="${cy}" y2="${cy}"/>`;
     s += `<circle class="dot${d.hi ? " hi" : ""}" cx="${x(d.value)}" cy="${cy}" r="${d.hi ? 6.5 : 5}"${tip(d.tip)}/>`;
@@ -161,12 +224,13 @@ export function columns(el, o) {
     s += text(x0 + ww / 2, h - bottom + 16, w < 420 ? d.label[0] : d.label, "tick", "middle");
   });
   s += text(left + (w - left) / 2, h - 10, o.xLabel, "axis-label", "middle");
+  if (o.note) s += text(w - 8, 12, o.note, "legend", "end");
   el.innerHTML = s + "</svg>";
 }
 
 // Histogram with a median line. o.values (numbers), o.median, o.binWidth, o.domain [lo,hi]
 export function histogram(el, o) {
-  const h = o.height || 280, top = 26, bottom = 48, left = 48;
+  const h = o.height || 280, top = 26, bottom = 48, left = 62;
   const { w, open } = frame(el, { height: h, title: o.title, desc: o.desc });
   const bw = o.binWidth, lo = o.domain[0], hi = o.domain[1];
   const nb = Math.max(1, Math.ceil((hi - lo) / bw));
@@ -178,15 +242,16 @@ export function histogram(el, o) {
   for (const t of yt) s += `<line class="grid" x1="${left}" x2="${w - 12}" y1="${y(t)}" y2="${y(t)}"/>` + text(left - 6, y(t) + 4, t.toLocaleString("en-US"), "tick", "end");
   for (const b of bins) {
     if (!b.n) continue;
-    s += `<rect class="bar soft" x="${x(b.x0) + 0.5}" y="${y(b.n)}" width="${Math.max(1, x(b.x1) - x(b.x0) - 1)}" height="${h - bottom - y(b.n)}"${tip(`${b.x0.toFixed(1)}–${b.x1.toFixed(1)} mi: ${b.n.toLocaleString("en-US")} sale${b.n === 1 ? "" : "s"}`)}/>`;
+    const tipTxt = o.tipFormat ? o.tipFormat(b) : `${b.x0.toFixed(1)}–${b.x1.toFixed(1)} mi: ${b.n.toLocaleString("en-US")} sale${b.n === 1 ? "" : "s"}`;
+    s += `<rect class="bar soft${o.median != null && b.x1 <= o.median ? " below" : ""}" x="${x(b.x0) + 0.5}" y="${y(b.n)}" width="${Math.max(1, x(b.x1) - x(b.x0) - 1)}" height="${h - bottom - y(b.n)}"${tip(tipTxt)}/>`;
   }
-  for (const t of niceTicks(lo, hi, w < 480 ? 4 : 8).filter((t) => t >= lo && t <= hi)) s += text(x(t), h - bottom + 16, t, "tick", "middle");
+  for (const t of niceTicks(lo, hi, w < 480 ? 4 : 8).filter((t) => t >= lo && t <= hi)) s += text(x(t), h - bottom + 16, o.tickFormat ? o.tickFormat(t) : t, "tick", "middle");
   if (o.median != null) {
-    const mx = x(o.median);
+    const mx = x(Math.min(o.median, hi)), lab = o.medianLabel || `Median ${o.median.toFixed(1)} mi`;
     s += `<line class="ref" x1="${mx}" x2="${mx}" y1="${top - 8}" y2="${h - bottom}"/>`;
-    s += text(Math.min(mx + 6, w - 110), top + 2, `Median ${o.median.toFixed(1)} mi`, "val val-hi");
+    s += text(mx > w * 0.6 ? mx - 6 : mx + 6, top + 2, lab, "val val-hi", mx > w * 0.6 ? "end" : "start");
   }
-  s += `<text class="axis-label" transform="translate(12 ${(top + h - bottom) / 2}) rotate(-90)" text-anchor="middle">Sales</text>`;
+  s += `<text class="axis-label" transform="translate(13 ${(top + h - bottom) / 2}) rotate(-90)" text-anchor="middle">Sales</text>`;
   s += text(left + (w - left) / 2, h - 10, o.xLabel, "axis-label", "middle");
   el.innerHTML = s + "</svg>";
 }
@@ -241,7 +306,15 @@ export function scatter(el, o) {
     const r = 4 + 14 * Math.sqrt(p.size / smax);
     s += `<circle class="bubble${p.hi ? " hi" : ""}" cx="${x(p.x)}" cy="${y(p.y)}" r="${r.toFixed(1)}"${tip(p.tip)}/>`;
   }
-  for (const p of pts) if (p.hi || w > 640) s += text(x(p.x) + 7, y(p.y) - 8, p.short || p.label, `tick${p.hi ? " val-hi" : ""}`);
+  // Greedy labels: efficient points first, then larger markets; skip any label that would overlap.
+  const placed = [];
+  for (const p of [...pts].sort((a, b) => (b.hi - a.hi) || b.size - a.size)) {
+    const t = p.short || p.label, lw = t.length * 6.4, lx = x(p.x) + 7, ly = y(p.y) - 8;
+    const box = { x0: lx - 2, x1: lx + lw, y0: ly - 11, y1: ly + 3 };
+    if (box.x1 > w || placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
+    placed.push(box);
+    s += text(lx, ly, t, `tick${p.hi ? " val-hi" : ""}`);
+  }
   s += `<text class="axis-label" transform="translate(12 ${(top + h - bottom) / 2}) rotate(-90)" text-anchor="middle">${esc(o.yLabel)}</text>`;
   s += text(left + (w - left) / 2, h - 10, o.xLabel, "axis-label", "middle");
   el.innerHTML = s + "</svg>";

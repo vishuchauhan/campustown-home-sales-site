@@ -23,3 +23,21 @@ All ten questions, ten required features and methods working; 80/80 browser chec
 | Footer used a middle-dot separator | Inconsistent punctuation | Rewritten as a sentence |
 
 Evidence: no horizontal overflow at any of the nine tested widths; 80/80 browser checks still pass.
+
+## Round 2: data storytelling and interactive visualisations (`docs/design/r2/`)
+
+Before: `docs/design/r1/q3-before.png`, `docs/design/r1/explorer-before.png`. After: `docs/design/r2/q3-mean-view.png`, `docs/design/r2/explorer-charts.png`.
+
+| Observed after round 1 | Why it was unsatisfactory | Change |
+|---|---|---|
+| Q7 and Q8 labels read "$215,000 · 1,106" and "6 days · 898" | The sales count, which the question asks for, was hidden behind a dot | A separate right-aligned "Sales" / "Sales used" column with its own header in Q7, Q8 and the Explorer town chart |
+| Q3 slope chart showed ranks only and had no interaction | The flagship chart could not show *why* Athens fell | A "Show ranks / Show mean prices" toggle; the mean view uses one shared price scale, and switching tweens the lines between layouts (final labels only, never interpolated values). Hovering or focusing a city dims the others. Labels in the price view are spread apart with leader lines after the first version overlapped |
+| Thin slope lines were almost impossible to hover (found when the Playwright hover test timed out) | Unreachable interaction | 12 px invisible hit line per city |
+| Explorer had one static chart | Filters, map and charts were not coordinated | Town bars are clickable and keyboard-selectable, and select the same town as the map; a new price-distribution histogram with a median line updates with every filter |
+| Q4 labels showed only the percentage | The question also asks for the yearly medians | On wide screens each bar shows "+7.6% $245K → $264K"; tooltips always do |
+| Q9 had no annual total on the chart | Total sales was only in the text | Total shown in the chart corner |
+| Frontier labels overlapped in the dense middle; measure menus truncated their own labels | Unreadable | Greedy label placement (efficient towns first, then larger markets, skipping overlaps); short menu labels, with the direction of "better" for each measure explained under the answer, including that days on market is a seller's view |
+| Decision lab was a plain table | Match rates were hard to compare | Inline match-rate bars, the selected campus row highlighted, and a plain-language reading of the denominator |
+| The histogram's long axis label ran past the edge at 390 and 1024 px (caught by the overflow check) | Clipped text | Shorter label: "Sale price (last bar: $1.5M+)" |
+
+Evidence: 80/80 browser checks, no element past the right edge at any tested width.
