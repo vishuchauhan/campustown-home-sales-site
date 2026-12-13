@@ -9,10 +9,11 @@ export const PPSF_AREA_MAX = 20000;
 export const TAX_MAX_SHARE = 0.10;   // Q6: tax must be < 10% of the sale price
 
 // ---------- CSV parsing (RFC 4180: quoted fields, doubled quotes, CRLF) ----------
-export function parseCSV(text) {
+// Lines without a quote character take a fast split; any line with quotes (or a quoted field that
+// spans lines) goes through the full character-by-character parser.
+function parseQuoted(text) {
   const rows = [];
   let row = [], field = "", i = 0, inQ = false;
-  if (text.charCodeAt(0) === 0xfeff) i = 1;
   const n = text.length;
   while (i < n) {
     const c = text.charCodeAt(i);
@@ -32,6 +33,21 @@ export function parseCSV(text) {
   if (field !== "" || row.length) { row.push(field); rows.push(row); }
   return rows;
 }
+export function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const lines = text.split("\n"), rows = [];
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    if (line.endsWith("\r")) line = line.slice(0, -1);
+    if (line.indexOf('"') === -1) { if (line !== "" || i < lines.length - 1) rows.push(line.split(",")); continue; }
+    // Quoted line: extend it while its quotes are unbalanced (a field containing a newline).
+    let chunk = line, q = (line.match(/"/g) || []).length;
+    while (q % 2 === 1 && i + 1 < lines.length) { i++; chunk += "\n" + lines[i]; q += (lines[i].match(/"/g) || []).length; }
+    rows.push(...parseQuoted(chunk));
+  }
+  while (rows.length && rows.at(-1).length === 1 && rows.at(-1)[0] === "") rows.pop();
+  return rows;
+}
 
 // ---------- normalization ----------
 const num = (s) => {
@@ -42,18 +58,21 @@ const num = (s) => {
   return Number.isFinite(v) ? v : null;
 };
 
-// Calendar-day number for a YYYY-MM-DD string, computed in UTC so time zones and daylight saving
-// cannot shift it. Returns null for blank or malformed dates.
+// Calendar-day number for a YYYY-MM-DD string: days since 1970-01-01, computed with integer
+// arithmetic (no Date objects, so no time zones or daylight saving). Returns null for blank or
+// impossible dates such as 2024-02-30.
+const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const leap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 export function dayNumber(s) {
-  if (!s) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s).trim());
-  if (!m) return null;
-  const y = +m[1], mo = +m[2], d = +m[3];
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  const t = Date.UTC(y, mo - 1, d);
-  const back = new Date(t);
-  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return null;
-  return Math.round(t / 86400000);
+  if (!s || s.length !== 10 || s[4] !== "-" || s[7] !== "-") return null;
+  const y = +s.slice(0, 4), m = +s.slice(5, 7), d = +s.slice(8, 10);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || m < 1 || m > 12 || d < 1) return null;
+  if (d > (m === 2 && leap(y) ? 29 : MDAYS[m - 1])) return null;
+  // days_from_civil (H. Hinnant)
+  const yy = m <= 2 ? y - 1 : y, era = Math.floor(yy / 400), yoe = yy - era * 400;
+  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  return era * 146097 + doe - 719468;
 }
 
 // 0/1 flag -> "yes" | "no" | "unknown". Only the documented codes count; anything else is unknown.
@@ -114,7 +133,14 @@ export function normalize(table) {
 
 // ---------- statistics ----------
 export function median(values) {
-  const a = values.filter((v) => v != null && Number.isFinite(v)).sort((x, y) => x - y);
+  // Typed-array sort is numeric and native, much faster than a comparator on large groups.
+  let n = 0;
+  const a = new Float64Array(values.length);
+  for (const v of values) if (v != null && Number.isFinite(v)) a[n++] = v;
+  if (n < values.length) return medianSorted(a.subarray(0, n).sort());
+  return medianSorted(a.sort());
+}
+function medianSorted(a) {
   const n = a.length;
   if (!n) return null;
   const h = n >> 1;

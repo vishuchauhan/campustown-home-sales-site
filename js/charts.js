@@ -42,6 +42,7 @@ function xAxis(x, ticks, y0, y1, fmt, label, w, left) {
 // Ranked horizontal bars. items: {key, label, value|null, valueLabel, hi, count, tip}
 // o.countLabel adds a right-hand column of sales counts; o.clickable makes rows selectable.
 export function hbar(el, o) {
+  const prevW = el.__barW || new Map(), nextW = new Map();
   const items = o.items, rowH = o.rowH || 26, top = o.countLabel ? 22 : 8, bottom = 44;
   const { w, open } = frame(el, { height: top + items.length * rowH + bottom, title: o.title, desc: o.desc });
   const lw = labelWidth(w, items), cc = o.countLabel ? (w < 480 ? 46 : 64) : 0;
@@ -58,11 +59,21 @@ export function hbar(el, o) {
     s += text(lw - 8, cy + 4, d.label, `cat${d.hi ? " cat-hi" : ""}`, "end");
     if (cc) s += text(w - 4, cy + 4, d.count == null ? "" : d.count.toLocaleString("en-US"), `count${d.count === 0 ? " zero" : ""}`, "end");
     if (d.value == null) { s += text(lw + 6, cy + 4, d.empty || "No sales", "note") + "</g>"; return; }
-    const bw = Math.max(1.5, x(d.value) - lw);
-    s += `<rect class="bar${d.hi ? " hi" : ""}" x="${lw}" y="${y + 4}" width="${bw}" height="${rowH - 8}" rx="2"${tip(d.tip)}/>`;
+    const bw = Math.max(1.5, x(d.value) - lw), key = d.key || d.label;
+    nextW.set(key, bw);
+    const from = prevW.get(key);
+    s += `<rect class="bar${d.hi ? " hi" : ""}" x="${lw}" y="${y + 4}" width="${bw}" height="${rowH - 8}" rx="2"${from != null && from !== bw ? ` data-from="${from}"` : ""}${tip(d.tip)}/>`;
     s += text(lw + bw + 6, cy + 4, (d.hi ? "★ " : "") + d.valueLabel, `val${d.hi ? " val-hi" : ""}`) + "</g>";
   });
   el.innerHTML = s + "</svg>";
+  // Bars whose value changed grow or shrink from their previous width (CSS transition on width).
+  el.__barW = nextW;
+  if (prevW.w === w && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const moving = el.querySelectorAll("rect[data-from]");
+    for (const r of moving) r.style.width = `${r.dataset.from}px`;
+    if (moving.length) requestAnimationFrame(() => requestAnimationFrame(() => { for (const r of moving) r.style.width = `${r.getAttribute("width")}px`; }));
+  }
+  nextW.w = w;
 }
 
 // Paired dots (mean vs median). items: {label, a, b, hi, tip, note}

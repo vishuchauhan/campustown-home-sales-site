@@ -61,7 +61,7 @@
 <main id="main">
   <div id="status" class="status" role="status" aria-live="polite">
     <div class="loader" aria-hidden="true"></div>
-    <p>Loading 35,442 recorded sales…</p>
+    <p>Loading the recorded sales… <span id="load-progress"></span></p>
   </div>
 
   <div id="app" hidden>
@@ -151,6 +151,7 @@
   <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
 </footer>
 
+<button class="fab-filters" id="fab-filters" type="button" aria-label="Open filters">Filters <span id="fab-count" class="count"></span></button>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <dialog id="evidence" class="evidence" aria-labelledby="evidence-title"></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

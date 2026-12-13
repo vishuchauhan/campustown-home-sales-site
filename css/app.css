@@ -1,8 +1,8 @@
 /* CampusAtlas — design tokens, layout and components. One token set drives interface, charts and map. */
 :root {
-  --bg: #F5F6F8; --surface: #FFFFFF; --surface-2: #EEF1F4; --ink: #14212B; --ink-2: #4F5D6E; --muted: #64748B;
+  --bg: #F5F6F8; --surface: #FFFFFF; --surface-2: #EEF1F4; --ink: #14212B; --ink-2: #4F5D6E; --muted: #586679;
   --line: #E2E8F0; --line-2: #CBD5E1;
-  --accent: #087F73; --accent-ink: #066A60; --accent-soft: #D7EEEA; --gold: #A8732A; --gold-soft: #F3E6D1;
+  --accent: #087F73; --accent-ink: #066A60; --accent-soft: #D7EEEA; --gold: #875A1C; --gold-mark: #B07A2E; --gold-soft: #F3E6D1;
   --pos: #15803D; --neg: #B54747; --neutral-bar: #B7C2CE; --grid: #E6EAF0;
   --focus: #087F73;
   --font-ui: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -16,7 +16,7 @@
 [data-theme="dark"] {
   --bg: #0C131B; --surface: #131E29; --surface-2: #1B2835; --ink: #F1F5F9; --ink-2: #C3CFDB; --muted: #A3B2C2;
   --line: #29394A; --line-2: #3A4D61;
-  --accent: #4DD4BB; --accent-ink: #4DD4BB; --accent-soft: #123A37; --gold: #E7B76B; --gold-soft: #3A2E1B;
+  --accent: #4DD4BB; --accent-ink: #4DD4BB; --accent-soft: #123A37; --gold: #E7B76B; --gold-mark: #E7B76B; --gold-soft: #3A2E1B;
   --pos: #4ADE80; --neg: #F08A8A; --neutral-bar: #4A5C6F; --grid: #213140;
   --focus: #4DD4BB;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .25);
@@ -43,7 +43,7 @@ code { font-size: .88em; background: var(--surface-2); padding: 1px 5px; border-
 .topbar-inner { max-width: var(--maxw); margin: 0 auto; display: flex; align-items: center; gap: var(--s5); padding: var(--s3) var(--s5); padding-left: max(var(--s5), env(safe-area-inset-left)); padding-right: max(var(--s5), env(safe-area-inset-right)); }
 .wordmark { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 700 1.28rem/1 var(--font-serif); letter-spacing: -.015em; }
 .mark { width: 28px; height: 28px; color: var(--accent); }
-.mark-dot { fill: var(--gold); }
+.mark-dot { fill: var(--gold-mark); }
 .mainnav { display: flex; gap: 2px; margin-left: auto; }
 .mainnav a { color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: .9rem; padding: 8px 10px; border-radius: var(--r-sm); transition: background .15s, color .15s; }
 .mainnav a:hover { background: var(--surface-2); color: var(--ink); }
@@ -201,7 +201,7 @@ svg.chart { display: block; overflow: visible; font-family: var(--font-ui); }
 .chart .dot.hi { fill: var(--accent); stroke: var(--accent); }
 .chart .dot-a { fill: var(--ink-2); }
 .chart .dot-a.hi { fill: var(--accent); }
-.chart .dot-b { fill: var(--surface); stroke: var(--gold); stroke-width: 2.2; }
+.chart .dot-b { fill: var(--surface); stroke: var(--gold-mark); stroke-width: 2.2; }
 .chart .slope line { stroke: var(--line-2); stroke-width: 1.5; }
 .chart .slope circle { fill: var(--neutral-bar); }
 .chart .slope.up line, .chart .slope.up circle { stroke: var(--pos); fill: var(--pos); stroke-width: 2.6; }
@@ -220,7 +220,7 @@ svg.chart { display: block; overflow: visible; font-family: var(--font-ui); }
 .grat-label { fill: var(--muted); font-size: 10px; }
 .loc circle { fill: color-mix(in srgb, var(--accent) 55%, transparent); stroke: var(--accent); stroke-width: 1.2; cursor: pointer; transition: fill .15s; }
 .loc:hover circle, .loc:focus-visible circle { fill: var(--accent); }
-.loc.sel circle { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
+.loc.sel circle { fill: var(--gold-mark); stroke: var(--ink); stroke-width: 2; }
 .loc.off circle { fill: var(--surface-2); stroke: var(--line-2); }
 
 /* ---------- explorer ---------- */
@@ -261,10 +261,11 @@ svg.chart { display: block; overflow: visible; font-family: var(--font-ui); }
 .map { height: 380px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); z-index: 0; }
 .town-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s2); }
 .town { font: 600 .8rem var(--font-ui); border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 6px 10px; cursor: pointer; min-height: 32px; }
-.town[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1d1405; }
+.town[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+[data-theme="dark"] .town[aria-pressed="true"] { color: #06231F; }
 .leaflet-container { font-family: var(--font-ui); background: var(--surface-2); }
 .town-marker { fill: var(--accent); fill-opacity: .45; stroke: var(--accent); }
-.town-marker.sel { fill: var(--gold); fill-opacity: .9; stroke: var(--ink); }
+.town-marker.sel { fill: var(--gold-mark); fill-opacity: .9; stroke: var(--ink); }
 .town-marker.off { fill: var(--muted); fill-opacity: .25; stroke: var(--muted); }
 .leaflet-tooltip { background: var(--ink); color: var(--bg); border: 0; border-radius: var(--r-sm); font-size: .82rem; box-shadow: var(--shadow); }
 .leaflet-tooltip-top::before { border-top-color: var(--ink); }
@@ -328,7 +329,7 @@ table.match tr.sel th, table.match tr.sel td { background: var(--accent-soft); }
 .cmp-row em { font-style: normal; font-weight: 700; font-size: 1.1rem; }
 .cmp-bar { position: relative; display: block; height: 6px; background: var(--surface-2); border-radius: 3px; margin: 6px 0 4px; }
 .cmp-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
-.cmp-bar.b i { background: var(--gold); }
+.cmp-bar.b i { background: var(--gold-mark); }
 .cmp-bar b { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--ink); }
 .diff { font-weight: 600; }
 
@@ -418,4 +419,30 @@ table.match tr.sel th, table.match tr.sel td { background: var(--accent-soft); }
   .ev-grid { grid-template-columns: 1fr; gap: 2px; }
   .ev-grid dd { margin-bottom: var(--s2); }
   .evidence { padding: var(--s4); }
+}
+
+/* ---------- round 3: motion, feedback, touch ---------- */
+.chart .bar { transition: fill .15s, width .4s cubic-bezier(.2,.8,.2,1); }
+.theme-anim, .theme-anim * { transition: background-color .28s ease, color .28s ease, border-color .28s ease, fill .28s ease, stroke .28s ease !important; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.hero-text > * { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+.hero-text > :nth-child(2) { animation-delay: .06s; } .hero-text > :nth-child(3) { animation-delay: .12s; } .hero-text > :nth-child(n+4) { animation-delay: .18s; }
+.atlas-svg .station { animation: pop .45s cubic-bezier(.2,.8,.2,1) both; transform-box: fill-box; transform-origin: center; }
+.atlas-svg .station:nth-of-type(2n) { animation-delay: .08s; } .atlas-svg .station:nth-of-type(3n) { animation-delay: .16s; } .atlas-svg .station:nth-of-type(5n) { animation-delay: .24s; }
+@keyframes pulse { from { background: var(--accent-soft); } to { background: var(--surface); } }
+.kpi.changed { animation: pulse .9s ease-out; }
+.answer { transition: background-color .2s; }
+.evidence[open] { animation: rise .22s cubic-bezier(.2,.8,.2,1); }
+.tooltip { animation: rise .12s ease-out; }
+.status p { margin: 0; }
+#load-progress { color: var(--muted); font-variant-numeric: tabular-nums; }
+.fab-filters { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%); z-index: 44; display: none; align-items: center; gap: 6px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--ink); color: var(--bg); font: 700 .95rem var(--font-ui); box-shadow: 0 6px 24px rgba(0,0,0,.25); transition: transform .25s cubic-bezier(.2,.8,.2,1); cursor: pointer; }
+.fab-filters.show { transform: translate(-50%, 0); }
+@media (max-width: 900px) { .fab-filters { display: inline-flex; } #explorer { padding-bottom: 96px; } body.drawer-open .fab-filters { display: none; } body.drawer-open { overflow: hidden; } }
+@media (pointer: coarse) {
+  .chip, .town, .btn.small, .qindex a { min-height: 44px; }
+  .chip { padding-left: 14px; }
+  .seg-row span { min-height: 44px; display: grid; place-items: center; }
+  .results-table th button { min-height: 44px; }
 }

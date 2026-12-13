@@ -31,6 +31,7 @@ const list = (a) => (a.length <= 1 ? a.join("") : a.length === 2 ? `${a[0]} and 
 const plural = (n, w) => `${F.int(n)} ${w}${n === 1 ? "" : "s"}`;
 
 let ctx, fixed;
+const debounce = (fn, ms = 140) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const charts = new Map(); // element id -> draw function, redrawn on resize
 
 function draw(id, fn) { charts.set(id, fn); fn(); }
@@ -125,6 +126,13 @@ function setupTooltip() {
     else if (!t) { pinned = null; tt.hidden = true; }
   });
   addEventListener("scroll", () => { if (!pinned) tt.hidden = true; }, { passive: true });
+  // Keyboard users get the same tooltip when a focusable mark receives focus.
+  document.addEventListener("focusin", (e) => {
+    const t = e.target.closest?.("[data-tip]");
+    if (!t || !e.target.matches(":focus-visible")) return;
+    const r = t.getBoundingClientRect(); show(t, r.right, r.top);
+  });
+  document.addEventListener("focusout", () => { if (!pinned) tt.hidden = true; });
 }
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
@@ -136,7 +144,9 @@ function setupTheme() {
   label();
   btn.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.classList.add("theme-anim");
     document.documentElement.dataset.theme = next;
+    setTimeout(() => document.documentElement.classList.remove("theme-anim"), 320);
     try { localStorage.setItem("ca-theme", next); } catch (e) {}
     label(); updateMapTheme();
   });
@@ -303,7 +313,10 @@ function renderLabShell() {
     plate({ id: "q10", q: "Q10", headline: "How close can your budget take you?", question: "For a selected campus area, maximum budget, and minimum number of bedrooms, what is the median distance to campus, and how many sales meet the conditions?", scope: "In-scope sales in the campus area, price ≤ budget, beds ≥ minimum",
       controls: `<div class="controls"><label>Campus area<select id="q10-uni">${ctx.unis.map((u) => opt(u, u, L.q10u)).join("")}</select></label><label>Maximum budget ($)<input id="q10-budget" type="number" inputmode="numeric" min="0" step="5000" value="${esc(L.q10b)}"></label><label>Minimum bedrooms<input id="q10-beds" type="number" inputmode="numeric" min="0" step="1" value="${esc(L.q10m)}"></label></div>` }),
   ].join("");
-  const bind = (sel, key, fn, ev = "input") => $(sel).addEventListener(ev, (e) => { state.lab[key] = e.target.value; if (ev === "change") pushNext = true; fn(); syncURL(); });
+  const bind = (sel, key, fn, ev = "input") => {
+    const run = ev === "input" ? debounce(() => { fn(); syncURL(); }) : () => { fn(); syncURL(); };
+    $(sel).addEventListener(ev, (e) => { state.lab[key] = e.target.value; if (ev === "change") pushNext = true; run(); });
+  };
   bind("#q7-beds", "q7", () => { renderQ7(); renderGlance(); }, "change");
   bind("#q8-lo", "q8lo", () => { renderQ8(); renderGlance(); }); bind("#q8-hi", "q8hi", () => { renderQ8(); renderGlance(); });
   bind("#q9-city", "q9c", () => { renderQ9(); renderGlance(); }, "change"); bind("#q9-year", "q9y", () => { renderQ9(); renderGlance(); }, "change");
@@ -405,13 +418,13 @@ function renderFilters() {
     <p class="fine">Blank feature fields count as Unknown, never as No.</p>
     </div>
     <div class="filters-foot"><button class="btn" type="button" id="reset-filters">Reset all</button><button class="btn primary apply" type="button" id="apply-filters">Show <span id="apply-n"></span> sales</button></div>`;
+  const typed = debounce(() => onFilters());
   for (const el of $$("[data-f]", $("#filters"))) {
     const ev = el.tagName === "SELECT" || el.type === "radio" ? "change" : "input";
     el.addEventListener(ev, () => {
       state.f[el.dataset.f] = el.value;
       if (el.dataset.f === "uni" && state.f.city && !ctx.cityUni[state.f.city].includes(el.value) && el.value) state.f.city = "";
-      if (ev === "change") pushNext = true;
-      onFilters(el.dataset.f === "uni");
+      if (ev === "change") { pushNext = true; onFilters(el.dataset.f === "uni"); } else typed();
     });
   }
   for (const [id, R] of Object.entries(RANGES)) bindRange(id, R);
@@ -429,6 +442,7 @@ function rangeHTML(id, R) {
     <div class="two"><label>Minimum<input type="number" inputmode="decimal" min="0" step="${R.step}" data-n="lo" placeholder="${R.min}" value="${esc(lo)}"></label><label>Maximum<input type="number" inputmode="decimal" min="0" step="${R.step}" data-n="hi" placeholder="Any" value="${esc(hi)}"></label></div>
     <p class="range-msg" aria-live="polite"></p></fieldset>`;
 }
+const typedRange = debounce(() => onFilters());
 function bindRange(id, R) {
   const fs = $(`#range-${id}`), [kmin, kmax] = R.keys;
   const sl = { lo: $("[data-r=lo]", fs), hi: $("[data-r=hi]", fs) }, nb = { lo: $("[data-n=lo]", fs), hi: $("[data-n=hi]", fs) };
@@ -455,7 +469,7 @@ function bindRange(id, R) {
       const raw = nb[side].value.trim();
       state.f[side === "lo" ? kmin : kmax] = raw === "" || !Number.isFinite(+raw) || +raw < 0 ? "" : raw;
       sl[side].value = raw === "" ? (side === "lo" ? R.min : R.max) : Math.min(Math.max(+raw, R.min), R.max);
-      paint(); validate(); onFilters();
+      paint(); validate(); typedRange();
     });
   }
   validate();
@@ -489,8 +503,10 @@ function renderExplorer() {
   $$(".chip[data-i]").forEach((b) => (b.onclick = () => { for (const k of chips[+b.dataset.i].keys) state.f[k] = A.DEFAULT_FILTERS[k]; pushNext = true; onFilters(true); }));
   const cr = $("#chip-reset"); if (cr) cr.onclick = () => { state.f = { ...A.DEFAULT_FILTERS }; pushNext = true; onFilters(true); };
   $("#filter-count").textContent = chips.length ? chips.length : "";
+  $("#fab-count").textContent = chips.length ? chips.length : "";
   const an = $("#apply-n"); if (an) an.textContent = F.int(s.n);
-  const k = (label, value, sub) => `<div class="kpi"><dt>${label}</dt><dd>${value}</dd><dd class="kpi-sub">${sub}</dd></div>`;
+  const prevK = new Map($$("#kpis .kpi").map((e) => [e.dataset.k, e.querySelector("dd").textContent]));
+  const k = (label, value, sub) => `<div class="kpi${prevK.size && prevK.get(label) !== value ? " changed" : ""}" data-k="${label}"><dt>${label}</dt><dd>${value}</dd><dd class="kpi-sub">${sub}</dd></div>`;
   $("#kpis").innerHTML = s.n ? `<dl class="kpi-grid">
     ${k("Median sale price", F.usd(s.medianPrice), `${plural(s.n, "sale")}`)}
     ${k("Sales", F.int(s.n), `of ${F.int(ctx.validRows.length)} in scope`)}
@@ -770,7 +786,8 @@ function renderStudioShell() {
     </div>
     <figure class="tool-fig"><figcaption class="fig-title" id="frontier-title"></figcaption><div id="frontier-chart" class="chart-box"></div></figure>
   </article>`;
-  const bind = (sel, key) => $(sel).addEventListener(sel === "#s-uni" ? "change" : "input", (e) => { state.studio[key] = e.target.value; renderStudio(); syncURL(); });
+  const later = debounce(() => { renderStudio(); syncURL(); });
+  const bind = (sel, key) => $(sel).addEventListener(sel === "#s-uni" ? "change" : "input", (e) => { state.studio[key] = e.target.value; if (sel === "#s-uni") { renderStudio(); syncURL(); } else later(); });
   bind("#s-uni", "su"); bind("#s-budget", "sb"); bind("#s-beds", "sm"); bind("#s-miles", "sd");
   $("#fx").onchange = renderFrontier; $("#fy").onchange = renderFrontier;
 }
@@ -932,12 +949,28 @@ async function load() {
   try {
     const res = await fetch(CSV_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    const rows = A.normalize(A.parseCSV(text));
+    let text;
+    const prog = $("#load-progress");
+    if (res.body && "TextDecoderStream" in window) {
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader(), parts = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        if (prog) prog.textContent = `${(got / 1e6).toFixed(1)} MB read`;
+      }
+      text = parts.join("");
+    } else text = await res.text();
+    performance.mark("ca-fetched");
+    if (prog) prog.textContent = "Calculating…";
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+    const table = A.parseCSV(text); performance.mark("ca-parsed");
+    const rows = A.normalize(table); performance.mark("ca-normalized");
     ctx = A.buildContext(rows);
   } catch (e) {
     status.innerHTML = `<p><strong>The sales data didn't load.</strong> (${esc(e.message)}) Check your connection, then try again.</p><button class="btn primary" type="button" id="retry">Try again</button>`;
-    $("#retry").onclick = () => { status.innerHTML = `<div class="loader" aria-hidden="true"></div><p>Loading 35,442 recorded sales…</p>`; load(); };
+    $("#retry").onclick = () => { status.innerHTML = `<div class="loader" aria-hidden="true"></div><p>Loading the recorded sales… <span id="load-progress"></span></p>`; load(); };
     return;
   }
   const dates = ctx.rawRows.map((r) => r.saleDate).filter(Boolean).sort();
@@ -948,12 +981,19 @@ async function load() {
       first: dates[0], last: dates.at(-1), areaZero: ctx.rawRows.filter((r) => r.area === 0).length,
       basementUnknown: ctx.rawRows.filter((r) => r.basement === "unknown").length, fireplaceUnknown: ctx.rawRows.filter((r) => r.fireplace === "unknown").length,
       garageUnknown: ctx.rawRows.filter((r) => r.garage === "unknown").length } };
+  performance.mark("ca-computed");
   fromURL();
   status.hidden = true; $("#app").hidden = false;
   renderHero(); renderFixed(); renderGlance();
   renderLabShell(); renderQ7(); renderQ8(); renderQ9(); renderQ10();
+  performance.mark("ca-first-screen");
+  // Sections further down render after the first screen has painted.
+  const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+  await nextFrame();
   renderFilters(); renderExplorer(); initMap();
+  await nextFrame();
   renderCompare(); renderStudioShell(); renderStudio(); renderInsights(); renderMethods();
+  performance.mark("ca-done");
   $("#copy-link").onclick = async () => { syncURL(); try { await navigator.clipboard.writeText(location.href); toast("Link copied. It opens this exact view."); } catch (e) { toast("Copy the address bar to share this view."); } };
   $("#export-rows").onclick = () => download(`campusatlas-sales${chipsFor(state.f).length ? "-filtered" : ""}.csv`, [
     ["listing_id", "town", "campus_area", "sale_price", "sale_date", "beds", "living_area_sqft", "year_built", "miles_to_campus", "days_on_market", "garage", "basement", "fireplace"],
@@ -961,6 +1001,8 @@ async function load() {
     [], ["Filters", chipsFor(state.f).map((c) => c.label).join("; ") || "none"], ["Scope", "In-scope sales, $10,000–$5,000,000 inclusive"]]);
   $("#sort-select").onchange = (e) => { const [k, d] = e.target.value.split("_"); state.sort = { key: k, dir: d === "asc" ? 1 : -1 }; state.page = 0; renderTable(); syncURL(true); };
   $("#open-filters").onclick = openDrawer;
+  $("#fab-filters").onclick = openDrawer;
+  new IntersectionObserver(([e]) => $("#fab-filters").classList.toggle("show", e.isIntersecting && isDrawer()), { rootMargin: "-40% 0px -20% 0px" }).observe($(".explorer"));
   setupScrollSpy();
   addEventListener("popstate", () => { fromURL(); syncLabInputs(); renderQ7(); renderQ8(); renderQ9(); renderQ10(); renderGlance(); renderFilters(); renderExplorer(); renderCompare(); renderStudioShell(); renderStudio(); });
   if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
@@ -981,9 +1023,34 @@ function setupScrollSpy() {
   }, { rootMargin: "-120px 0px -55% 0px" });
   for (const id of [...new Set(navLinks.values())]) { const el = document.getElementById(id); if (el) io.observe(el); }
 }
-function openDrawer() { $("#filters").classList.add("open"); document.body.classList.add("drawer-open"); $("#filters select, #filters input")?.focus(); }
-function closeDrawer() { $("#filters").classList.remove("open"); document.body.classList.remove("drawer-open"); $("#open-filters").focus(); }
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#filters").classList.contains("open")) closeDrawer(); });
+const isDrawer = () => matchMedia("(max-width: 900px)").matches;
+let drawerReturn = null;
+function openDrawer() {
+  const f = $("#filters");
+  drawerReturn = document.activeElement;
+  f.classList.add("open"); f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.setAttribute("aria-label", "Filters");
+  document.body.classList.add("drawer-open");
+  $("#main").inert = false; $(".topbar").inert = true;
+  $("select, input", f)?.focus();
+}
+function closeDrawer() {
+  const f = $("#filters");
+  f.classList.remove("open"); f.removeAttribute("role"); f.removeAttribute("aria-modal");
+  document.body.classList.remove("drawer-open"); $(".topbar").inert = false;
+  (drawerReturn && document.contains(drawerReturn) ? drawerReturn : $("#open-filters")).focus();
+}
+document.addEventListener("keydown", (e) => {
+  const f = $("#filters");
+  if (!f.classList.contains("open")) return;
+  if (e.key === "Escape") closeDrawer();
+  if (e.key === "Tab") { // keep focus inside the open drawer
+    const items = $$("button, select, input:not([type=radio]), input[type=radio]:checked", f).filter((x) => !x.disabled && x.offsetParent);
+    if (!items.length) return;
+    if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items.at(-1).focus(); }
+    else if (!e.shiftKey && document.activeElement === items.at(-1)) { e.preventDefault(); items[0].focus(); }
+  }
+});
+document.addEventListener("click", (e) => { if (document.body.classList.contains("drawer-open") && e.target === document.body) closeDrawer(); });
 
 setupTheme(); setupMenu(); setupTooltip();
 load();

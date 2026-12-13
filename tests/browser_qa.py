@@ -35,6 +35,10 @@ def pandas_filter_count():
     return len(s), int(s.sale_price.astype(int).median())
 
 
+async def settle(pg):
+    await pg.wait_for_timeout(350)  # typed inputs are debounced by 140 ms
+
+
 async def ready(pg, url):
     await pg.goto(url, wait_until="domcontentloaded")
     await pg.wait_for_selector("#app:not([hidden])", timeout=45000)
@@ -64,12 +68,12 @@ async def functional(browser):
     e7 = next(e for e in EXP["q7"] if e["beds"] == 2)
     a7 = await pg.inner_text("#q7-answer"); rec("Q7 updates for 2 bedrooms (pandas answer)", all(c in a7 for c in e7["answer"]), a7)
     # Q8 arbitrary range
-    await pg.fill("#q8-lo", "300000"); await pg.fill("#q8-hi", "450000")
+    await pg.fill("#q8-lo", "300000"); await pg.fill("#q8-hi", "450000"); await settle(pg)
     e8 = next(e for e in EXP["q8"] if e.get("lo") == 300000 and e.get("hi") == 450000)
     a8 = await pg.inner_text("#q8-answer"); rec("Q8 updates for $300,000–$450,000 (pandas answer)", all(c in a8 for c in e8["answer"]), a8)
-    await pg.fill("#q8-lo", "600000"); await pg.fill("#q8-hi", "400000")
+    await pg.fill("#q8-lo", "600000"); await pg.fill("#q8-hi", "400000"); await settle(pg)
     rec("Q8 reports a reversed range instead of correcting it", "higher than the maximum" in await pg.inner_text("#q8-answer"))
-    await pg.fill("#q8-lo", "5000000"); await pg.fill("#q8-hi", "9000000")
+    await pg.fill("#q8-lo", "5000000"); await pg.fill("#q8-hi", "9000000"); await settle(pg)
     e8b = next(e for e in EXP["q8"] if e.get("lo") == 5000000 and e.get("hi") == 9000000)
     a8b = await pg.inner_text("#q8-answer"); rec("Q8 budget above $5M keeps the scope", all(c in a8b for c in e8b["answer"]) and "scope still applies" in a8b, a8b)
     # Q9
@@ -77,7 +81,7 @@ async def functional(browser):
     e9 = next(e for e in EXP["q9"] if e["city"] == "Davis, CA" and e["year"] == 2024)
     a9 = await pg.inner_text("#q9-answer"); rec("Q9 Davis 2024 total matches pandas", f"{e9['total']:,} sales" in a9, a9)
     # Q10
-    await pg.select_option("#q10-uni", "University of California, Davis"); await pg.fill("#q10-budget", "500000"); await pg.fill("#q10-beds", "2")
+    await pg.select_option("#q10-uni", "University of California, Davis"); await pg.fill("#q10-budget", "500000"); await pg.fill("#q10-beds", "2"); await settle(pg)
     e10 = next(e for e in EXP["q10"] if e["uni"] == "University of California, Davis" and e["budget"] == 500000)
     a10 = await pg.inner_text("#q10-answer"); rec("Q10 UC Davis ≤$500k, 2+ beds matches pandas", f"{e10['n']:,} sales" in a10 and f"{e10['median']:.1f} mi" in a10, a10)
 
@@ -101,7 +105,7 @@ async def functional(browser):
     rec("Range inputs restored from the URL", (await pg2.input_value("#range-d [data-n=lo]")) == "1" and (await pg2.input_value("#range-d [data-n=hi]")) == "4")
     rec("Unknown basement restored", await pg2.is_checked("input[name=f-basement][value=unknown]"))
     # Slider <-> number sync
-    await pg2.fill("#range-d [data-n=hi]", "4.5")
+    await pg2.fill("#range-d [data-n=hi]", "4.5"); await settle(pg2)
     rec("Typing a number moves the slider", (await pg2.input_value("#range-d [data-r=hi]")) == "4.5")
     await pg2.focus("#range-d [data-r=hi]"); await pg2.keyboard.press("ArrowLeft")
     rec("Moving the slider updates the number input", (await pg2.input_value("#range-d [data-n=hi]")) == "4.4", await pg2.input_value("#range-d [data-n=hi]"))

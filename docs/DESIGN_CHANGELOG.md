@@ -41,3 +41,20 @@ Before: `docs/design/r1/q3-before.png`, `docs/design/r1/explorer-before.png`. Af
 | The histogram's long axis label ran past the edge at 390 and 1024 px (caught by the overflow check) | Clipped text | Shorter label: "Sale price (last bar: $1.5M+)" |
 
 Evidence: 80/80 browser checks, no element past the right edge at any tested width.
+
+## Round 3: motion, accessibility, mobile and theme consistency (`docs/design/r3/`)
+
+| Observed after round 2 | Why it was unsatisfactory | Change |
+|---|---|---|
+| Contrast audit of the light theme: muted text 4.40:1 on the page background and 4.20:1 on grey panels; gold scope tags 3.31:1 | Below WCAG AA (4.5:1) for small text | Muted `#64748B` → `#586679` (5.41:1 on the background) and gold text `#A8732A` → `#875A1C` (4.86:1 on its tag); a separate `--gold-mark` keeps the brighter gold for chart marks only. Dark theme already passed everywhere (lowest 6.79:1) |
+| Load profile at 4× CPU throttling: first screen at 3.7 s, page fully usable at 6.5 s; each Q8 keystroke 396 ms | Slow on modest phones | CSV parser fast path for unquoted lines (303 → 121 ms); day numbers by integer arithmetic instead of `Date` objects; `median` on a native typed-array sort (it was the top function in a CPU profile); below-the-fold sections render after the first screen paints; typed inputs debounced. Now: first screen 3.4 s and fully usable 4.8 s at 4× throttling, 1.4 s unthrottled; Q8 keystroke 135 ms |
+| Spinner with a fixed message while 9 MB loaded | No sign of progress | Streamed loading with a live "MB read" count, then "Calculating…" |
+| Tooltips appeared only on mouse hover | Keyboard users could not read exact values on focusable marks | Focusing a slope line, map station or town bar shows the same tooltip (`docs/design/r3/keyboard-focus-q3.png`) |
+| Phone filter drawer had no dialog semantics and focus could leave it | Screen readers and keyboard users could get lost behind the overlay | Dialog role with `aria-modal`, focus kept inside, Escape to close, focus returned to the opener, page scroll locked |
+| On phones the Filters button sat near the chips at the top of a long section | Filters were out of reach while reading results | Floating "Filters (n)" button appears while the Explorer is on screen; extra bottom space so it never covers the last row |
+| Bars jumped when a filter changed; KPIs changed silently | Hard to see what changed | Bars grow or shrink from their previous width; a KPI that changed pulses once. Only final values are ever shown |
+| Theme switch was an instant flash | Jarring | Colours cross-fade for 0.28 s during the switch only |
+| Page load had no single moment of motion | Static first impression | One page-load sequence: headline lines rise in, then the atlas stations appear. All motion is disabled under `prefers-reduced-motion` |
+| Touch targets for chips, town buttons and small buttons were 32–36 px | Below the ~44 px guideline on phones | 44 px minimum on coarse pointers |
+
+Evidence: 80/80 browser checks, 19/19 unit tests, 1335/1335 pandas comparisons after the parser and median changes.
