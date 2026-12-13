@@ -29,7 +29,7 @@ Q1–Q6 never change with Explorer filters (browser check). Eight chart types ar
 | ID | Requirement | Max | Est. | Location | Evidence | Status |
 |---|---|---:|---:|---|---|---|
 | P1 | Data-quality problem, numbers before/after, chart or table | 5 | 5 | `#p1` | Live-computed figures, scope toggle chart and table; 150–300 words (browser check) | PASS |
-| P2 | Agent vs notebook, specific examples, preference | 5 | 4–5 | `#p2` | Examples are from this project's log; the owner's own preference still needs to be confirmed | USER ACTION |
+| P2 | Agent vs notebook, specific examples, preference | 5 | 5 | `#p2` | Examples from this project's log; preference (split by task) confirmed by the owner; 275 words | PASS |
 
 ## Part 3: required features (50)
 
@@ -71,6 +71,6 @@ Estimated 18–20 of 20 (overall impression is the grader's call).
 
 ## Remaining actions for the owner
 
-1. Read P2 and confirm or change the stated preference; it must describe your own experience.
+1. Read P2 once more: it states your preference (notebook to explore and verify, agent to build).
 2. Merge the pull request into `main` (this publishes the site), then check the live site on a phone.
 3. Share the agent session link and submit on Canvas.
