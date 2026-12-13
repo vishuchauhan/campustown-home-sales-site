@@ -1,0 +1,415 @@
+{
+ "base": "http://localhost:8765/",
+ "results": [
+  {
+   "test": "Loading message hidden after load",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Page title",
+   "status": "PASS",
+   "detail": "CampusAtlas \u2014 College Town Real Estate Intelligence"
+  },
+  {
+   "test": "Q1 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q2 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q3 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q4 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q5 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q6 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q7 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q8 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q9 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q10 section, answer and chart present",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q1 answer matches pandas",
+   "status": "PASS",
+   "detail": "Davis, CA has the highest median sale price, $889,000, across 941 in-scope sales. The lowest is Urbana, IL at $229,900."
+  },
+  {
+   "test": "Q2 answer matches pandas",
+   "status": "PASS",
+   "detail": "Athens, GA has the largest gap: its mean of $491,377 is 32.8% above its median of $370,000.\n\nThe cause is a handful of extreme prices pulling the mean up while the median barely moves. The largest is a single $81,510,000 sale recorded as a 3-bedroom home with 121,392 sq ft, far beyond any other Athe"
+  },
+  {
+   "test": "Q3 movers match pandas",
+   "status": "PASS",
+   "detail": "3 cities change rank. Athens, GA falls 2 positions (9 \u2192 11); Madison, WI rises 1 position (10 \u2192 9); State College, PA rises 1 position (11 \u2192 10). The other 15 keep their rank.\n\nApplying the scope removes 71 sales. Athens loses the most from its mean because it held the largest out-of-scope sale."
+  },
+  {
+   "test": "Q5 reports all four tied fastest",
+   "status": "PASS",
+   "detail": "The slowest is Georgia at a median of 27 days. 4 campus areas tie for fastest at 7 days: Illinois, Michigan, Virginia and Wisconsin."
+  },
+  {
+   "test": "Q7 updates for 2 bedrooms (pandas answer)",
+   "status": "PASS",
+   "detail": "For homes with exactly 2 bedrooms, Urbana, IL has the lowest median sale price: $135,500, from 152 sales. 3,101 in-scope sales across 18 cities match."
+  },
+  {
+   "test": "Q8 updates for $300,000\u2013$450,000 (pandas answer)",
+   "status": "PASS",
+   "detail": "Between $300,000\u2013$450,000 (inclusive), Champaign, IL, Madison, WI and State College, PA tie for the shortest median days on market: 6 days. 9,377 sales with both dates are used."
+  },
+  {
+   "test": "Q8 reports a reversed range instead of correcting it",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Q8 budget above $5M keeps the scope",
+   "status": "PASS",
+   "detail": "Between $5,000,000\u2013$9,000,000 (inclusive), Charlottesville, VA has the shortest median days on market: 268 days, from 1 sale. 1 sales with both dates are used. The price scope still applies, so only sales from $5,000,000 to $5,000,000 can count.\n\nThis median rests on fewer than five sales."
+  },
+  {
+   "test": "Q9 Davis 2024 total matches pandas",
+   "status": "PASS",
+   "detail": "In 2024, Davis, CA recorded 295 sales. The busiest month was May, with 42 sales."
+  },
+  {
+   "test": "Q10 UC Davis \u2264$500k, 2+ beds matches pandas",
+   "status": "PASS",
+   "detail": "Near UC Davis, 29 sales cost $500,000 or less with 2 or more bedrooms. Their median distance to campus is 2.0 mi."
+  },
+  {
+   "test": "Browser back restores an earlier view",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Explorer filters never change Q1\u2013Q6",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Shared link restores filters in a fresh browser context (count and median match pandas)",
+   "status": "PASS",
+   "detail": "Median sale price\n$275,000\n1,329 sales\nSales\n1,329\nof 35,371 in scope\nMedian days on market\n19\n1,017 with both dates\nMedian distance\n2.7 mi\nstraight-line to cam"
+  },
+  {
+   "test": "Range inputs restored from the URL",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Unknown basement restored",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Typing a number moves the slider",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Moving the slider updates the number input",
+   "status": "PASS",
+   "detail": "4.4"
+  },
+  {
+   "test": "URL keeps the slider value",
+   "status": "PASS",
+   "detail": "http://localhost:8765/?campus=University+of+Florida&beds=3&miles_min=1&miles_max=4.4&basement=unknown"
+  },
+  {
+   "test": "Active filter chips shown",
+   "status": "PASS",
+   "detail": "4"
+  },
+  {
+   "test": "Removing a chip removes that filter",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Reset all clears the filters",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Selecting a town on the map filters the KPIs",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Sort header toggles to ascending with aria-sort",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Ascending price sort starts at the scope minimum",
+   "status": "PASS",
+   "detail": "$10,000"
+  },
+  {
+   "test": "Pagination shows totals",
+   "status": "PASS",
+   "detail": "1\u201325 of 35,371 sales\n\nPrevious\nPage 1 of 1,415\nNext"
+  },
+  {
+   "test": "Comparison shows both areas' median price and sales",
+   "status": "PASS",
+   "detail": "Campus areas\nTowns\nFirst\nPurdue University\nThe Pennsylvania State University\nThe University of Iowa\nThe University of North Carolina at Chapel Hill\nUniversity of California, Davis\nUniversity of Florid"
+  },
+  {
+   "test": "Theme toggle switches and persists after reload",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Malformed URL parameters fall back safely",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "Evidence passport opens with formula and observation count",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "test": "P1 is 150\u2013300 words",
+   "status": "PASS",
+   "detail": "243"
+  },
+  {
+   "test": "P2 is 150\u2013300 words",
+   "status": "PASS",
+   "detail": "274"
+  },
+  {
+   "test": "No JavaScript errors",
+   "status": "PASS",
+   "detail": "[]"
+  },
+  {
+   "test": "[chromium] 320x568 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 320x568 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 320x568 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 320x568 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 360x800 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 360x800 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 360x800 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 360x800 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 375x812 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 375x812 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 375x812 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 375x812 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 390x844 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 390x844 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 390x844 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 390x844 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 430x932 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 430x932 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 430x932 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 430x932 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 768x1024 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 768x1024 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 768x1024 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 768x1024 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1024x768 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1024x768 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1024x768 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1024x768 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1440x900 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1440x900 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1440x900 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1440x900 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1920x1080 light: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1920x1080 light: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1920x1080 dark: no horizontal page overflow",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "[chromium] 1920x1080 dark: no element past the right edge",
+   "status": "PASS",
+   "detail": "0"
+  },
+  {
+   "test": "firefox run",
+   "status": "NOT TESTED",
+   "detail": "BrowserType.launch: Executable doesn't exist at /opt/pw-browsers/firefox-1543/firefox/firefox"
+  },
+  {
+   "test": "webkit run",
+   "status": "NOT TESTED",
+   "detail": "BrowserType.launch: Executable doesn't exist at /opt/pw-browsers/webkit-2359/pw_run.sh"
+  }
+ ]
+}

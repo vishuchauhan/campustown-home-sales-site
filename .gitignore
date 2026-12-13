@@ -1,18 +1,2 @@
-# Operating system
-.DS_Store
-Thumbs.db
-
-# Lock files Excel creates while a workbook is open
-~$*
-
-# Python
+tests/screenshots/
 __pycache__/
-.venv/
-venv/
-.ipynb_checkpoints/
-
-# Node
-node_modules/
-
-# Secrets. Never commit these.
-.env
