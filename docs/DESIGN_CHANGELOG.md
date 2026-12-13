@@ -72,3 +72,24 @@ font swap then changed heights), and the phone scroll-spy called `scrollIntoView
 sticky header, which can scroll the whole page. The anchor now re-scrolls after fonts load, and the
 index scrolls sideways only. New browser checks: direct links land on their section; scrolling never
 jumps back up.
+
+## Round 4: cartographic identity and mobile interaction reliability (`docs/design/r4-before/`, `docs/design/r4-after/`)
+
+Prompted by an external review. US boundaries can't be fetched in the build environment, so the
+hero with real boundaries was reviewed in a real browser through a preview of the branch
+(`*-preview.jpg` files); everything else was reviewed with Playwright.
+
+| Observed | Why it was unsatisfactory | Change |
+|---|---|---|
+| Hero map: campus stations over a bare graticule, no country shape | Not recognizable as a map of the US; the brand's main visual was weak | US state boundaries (us-atlas, ISC licence; US Census Bureau data) in an Albers equal-area projection, loaded in the background so content is never delayed. Campus positions are still the median coordinates of sales. Without the boundary file, the projected graticule and stations still work |
+| Hover showed one tooltip line; clicking jumped straight to the Explorer | Not enough to learn a campus, and a tap on a phone left the page unexpectedly | A campus card (towns, median price, 2024→25 change, days on market, distance, tax burden, recorded sales) on hover, tap or Enter, with an "Explore … sales" button. Its test caught a bug: the card labelled the in-scope count (5,619) as "Recorded sales" (5,629 for Florida); fixed |
+| Phone question index showed Q1–Q7; Q8–Q10 were off-screen (now caught by the widened edge check) | Graded questions hard to reach | On phones the index becomes a "Q5 of 10" button that opens a 5 × 2 grid of all ten questions with short topics. Desktop index unchanged |
+| Every question plate had the same layout, and the answer was a paragraph | Answers not immediately obvious; repetitive | A large key figure above each written answer (e.g. "$889,000", "+32.8%", "3 of 18"); Q2, Q6 and Q8 flip text and chart; Q3 is a full-width plate with the finding beside the question |
+| Decision studio tools lacked a stated purpose; the unlock curve ran to $5M | Tools didn't say what decision they support; the useful range was squashed | Each tool names the question it answers. Unlock curve: axis focused on the useful range (sales above it counted in a note), pointer and tap readout of any budget, and a bar chart of the sales each extra $50,000 adds; the curve draws in when settings change |
+| Logo was abstract linework | Weak link to housing | Globe with graticule and a house gable; wordmark subtitle "College Town Real Estate Intelligence" on wide screens |
+| Hero map was small beside the headline at 900–1100 px (seen in the preview) | Map unreadable | Map gets full width at those sizes; more weight on wide screens |
+| With the real font, the phone wordmark wrapped under its logo (preview) | Broken header | Wordmark kept on one line, sized for small screens |
+| Results table needed sideways scrolling at 768–1024 px (widened edge check) | Content not readable without scrolling sideways | Card layout below 1100 px, two columns on tablets |
+
+Also: subtle section-entry motion (sections start slightly lowered and faded, never hidden; off
+under reduced motion), and button hover feedback.

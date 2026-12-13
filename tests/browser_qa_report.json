@@ -72,7 +72,7 @@
    "detail": "Athens, GA has the largest gap: its mean of $491,377 is 32.8% above its median of $370,000.\n\nThe cause is a handful of extreme prices pulling the mean up while the median barely moves. The largest is a single $81,510,000 sale recorded as a 3-bedroom home with 121,392 sq ft, far beyond any other Athe"
   },
   {
-   "test": "Q3 movers match pandas",
+   "test": "Q3 movers and positions match pandas",
    "status": "PASS",
    "detail": "3 cities change rank. Athens, GA falls 2 positions (9 \u2192 11); Madison, WI rises 1 position (10 \u2192 9); State College, PA rises 1 position (11 \u2192 10). The other 15 keep their rank.\n\nApplying the scope removes 71 sales. Athens loses the most from its mean because it held the largest out-of-scope sale."
   },
@@ -82,12 +82,12 @@
    "detail": "The slowest is Georgia at a median of 27 days. 4 campus areas tie for fastest at 7 days: Illinois, Michigan, Virginia and Wisconsin."
   },
   {
-   "test": "Q7 updates for 2 bedrooms (pandas answer)",
+   "test": "Q7 updates for 2 bedrooms (pandas answer and median)",
    "status": "PASS",
    "detail": "For homes with exactly 2 bedrooms, Urbana, IL has the lowest median sale price: $135,500, from 152 sales. 3,101 in-scope sales across 18 cities match."
   },
   {
-   "test": "Q8 updates for $300,000\u2013$450,000 (pandas answer)",
+   "test": "Q8 updates for $300,000\u2013$450,000 (pandas answer and median)",
    "status": "PASS",
    "detail": "Between $300,000\u2013$450,000 (inclusive), Champaign, IL, Madison, WI and State College, PA tie for the shortest median days on market: 6 days. 9,377 sales with both dates are used."
   },
@@ -102,9 +102,14 @@
    "detail": "Between $5,000,000\u2013$9,000,000 (inclusive), Charlottesville, VA has the shortest median days on market: 268 days, from 1 sale. 1 sales with both dates are used. The price scope still applies, so only sales from $5,000,000 to $5,000,000 can count.\n\nThis median rests on fewer than five sales."
   },
   {
-   "test": "Q9 Davis 2024 total matches pandas",
+   "test": "Q9 Davis 2024 total and peak month match pandas",
    "status": "PASS",
    "detail": "In 2024, Davis, CA recorded 295 sales. The busiest month was May, with 42 sales."
+  },
+  {
+   "test": "Q9 chart always shows 12 months",
+   "status": "PASS",
+   "detail": "12"
   },
   {
    "test": "Q10 UC Davis \u2264$500k, 2+ beds matches pandas",
@@ -112,9 +117,24 @@
    "detail": "Near UC Davis, 29 sales cost $500,000 or less with 2 or more bedrooms. Their median distance to campus is 2.0 mi."
   },
   {
-   "test": "Browser back restores an earlier view",
+   "test": "History: each change produced a new URL",
    "status": "PASS",
-   "detail": ""
+   "detail": "['http://localhost:8765/', 'http://localhost:8765/?q7=4', 'http://localhost:8765/?town=Davis%2C+CA&q7=4']"
+  },
+  {
+   "test": "Back once: town filter removed, Q7 still 4 bedrooms, KPIs and URL as before",
+   "status": "PASS",
+   "detail": "http://localhost:8765/?q7=4"
+  },
+  {
+   "test": "Back twice: Q7 back to 3 bedrooms with the original answer",
+   "status": "PASS",
+   "detail": "http://localhost:8765/"
+  },
+  {
+   "test": "Forward twice: Davis filter and its KPIs restored",
+   "status": "PASS",
+   "detail": "http://localhost:8765/?town=Davis%2C+CA&q7=4"
   },
   {
    "test": "Explorer filters never change Q1\u2013Q6",
@@ -202,9 +222,9 @@
    "detail": ""
   },
   {
-   "test": "Evidence passport opens with formula and observation count",
+   "test": "Evidence passport shows formula and the exact Q6 observation count",
    "status": "PASS",
-   "detail": ""
+   "detail": "Q6 \u00b7 Property tax burden\nResult\nHighest University of Illinois Urbana-Champaign 1.93%; lowest Purdue University 0.63%\nFormula\n100 \u00d7 \u03a3 tax_annual_amount / \u03a3 sale_price, same qualifying rows\nScope\nIn-sc"
   },
   {
    "test": "P1 is 150\u2013300 words",
@@ -214,27 +234,47 @@
   {
    "test": "P2 is 150\u2013300 words",
    "status": "PASS",
-   "detail": "275"
+   "detail": "291"
   },
   {
    "test": "Direct link #q3 lands at the section on a phone",
    "status": "PASS",
-   "detail": "108"
+   "detail": "72"
   },
   {
    "test": "Direct link #q7 lands at the section on a phone",
    "status": "PASS",
-   "detail": "108"
+   "detail": "72"
   },
   {
    "test": "Direct link #q10 lands at the section on a phone",
    "status": "PASS",
-   "detail": "108"
+   "detail": "72"
   },
   {
    "test": "Direct link #methods lands at the section on a phone",
    "status": "PASS",
-   "detail": "108"
+   "detail": "72"
+  },
+  {
+   "test": "Phone question grid shows all of Q1\u2013Q10 on screen",
+   "status": "PASS",
+   "detail": "10"
+  },
+  {
+   "test": "Phone question grid jumps to Q10",
+   "status": "PASS",
+   "detail": "58"
+  },
+  {
+   "test": "Tapping a campus shows its figures and an Explore button",
+   "status": "PASS",
+   "detail": "University of Florida\n\nGainesville, FL and Newberry, FL\n\nMedian price\n$355,000\n2024\u219225\n+1.4%\nDays on market\n25\nMiles to "
+  },
+  {
+   "test": "Explore button filters the Explorer to that campus",
+   "status": "PASS",
+   "detail": ""
   },
   {
    "test": "Scrolling down on a phone never jumps back up",
