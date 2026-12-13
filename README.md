@@ -93,8 +93,8 @@ node --test tests/analytics.test.mjs
 python3 tests/browser_qa.py http://localhost:8765/
 ```
 
-Latest results: 1,335/1,335 comparisons with pandas, 19/19 unit tests, 85/85 browser checks
-(Chromium; Firefox and WebKit were not installed in the build environment).
+Latest results: 1,335/1,335 comparisons with pandas, 22/22 unit tests, 93 browser checks passing
+(Chromium; Firefox and WebKit were not installed in the build environment). The live site was also checked in a real browser; see docs/RUBRIC_TRACEABILITY.md.
 
 ## Coding agent
 
