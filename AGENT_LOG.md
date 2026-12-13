@@ -28,3 +28,32 @@ Copy this outline for each entry:
 
 - Claude wrote the page without being able to test it on the real CSV, so I had to confirm on the live site that the data loaded and the figures made sense.
 - The city table is wider than the page, so the "Median miles to campus" column is cut off and needs a sideways scroll. I caught this by looking at the live site. I'll fix it on a separate branch after Part 1 grades are released, since main must stay unchanged after the deadline.
+
+## 2026-12-13: Connecting the repository for Part 2
+
+- **Asked:** "https://github.com/vishuchauhan/campustown-home-sales-site connect to this so that we can make changes", then "is it connected now ?"
+- **Agent produced:** Claude (Claude Opus 5.5) attached and cloned the repository. Write access was refused at first because the Claude GitHub App wasn't installed; after I installed it, Claude confirmed push access with a dry run.
+- **Checked or changed:** Part 1 grades were already released, so I told Claude it could work on Part 2 in this repository.
+
+## 2026-12-13: Building CampusAtlas (Part 2)
+
+- **Asked:** "yes i got full ,now i want to mae part 2", then I attached my written specification ("# CAMPUSATLAS — College Town Real Estate Intelligence Platform", with a mobile-first addendum) and screenshots of the Part 2 assignment.
+- **Agent produced:**
+  - Phase 0: an audit, `docs/DATA_CONTRACT.md`, and an independent pandas script (`scripts/verify_analysis.py`) computing every answer separately from the site's JavaScript. All 1,335 comparisons agreed.
+  - The initial working version: Q1–Q10, the ten required features, the decision studio, insights and methods.
+  - Three design rounds, each reviewed from Playwright screenshots and committed separately (see `docs/DESIGN_CHANGELOG.md`).
+  - A final round of tests and documentation.
+- **Checked or changed:**
+  - Checks the agent ran: 19 unit tests, 1,335 comparisons with pandas, and 80 browser checks. The browser checks include Q7–Q10 at settings that match the pandas answers, a shared link opened in a fresh browser, and nine screen sizes in both themes.
+  - Findings worth noting: Q5 has a four-way tie for fastest at 7 days, and Q8 at $200,000–$400,000 has a three-way tie. Athens's Q2 gap traces to one $81,510,000 record with 121,392 sq ft. The $1,000,000,000 tax bill is in Charlottesville and is excluded by the Q6 rule.
+
+## Where the agent got something wrong (Part 2), and how it was caught
+
+- **Loading message:** it never disappeared, because a CSS `display` rule overrode the `hidden` attribute. This was caught in the first full-page screenshot.
+- **Layout overflow:** the results table spilled out of its column on desktop and pushed the page sideways at 768 px. The Q3 labels also ran off phone screens. These were caught by the automated overflow check at nine widths.
+- **Hero map labels:** the first redesign placed labels beside each campus, and "Penn State" landed on "Purdue". This was seen in a screenshot and fixed with a separate label column.
+- **Q3 mean-price labels:** the labels overlapped, and the 1.5 px lines were too thin to hover. The Playwright hover test timed out, which exposed this.
+- **Histogram label:** the explorer histogram's axis label was too long and ran past the edge at 390 and 1024 px.
+- **Light-theme contrast:** the contrast audit found muted and gold text below WCAG AA (4.20–4.40:1 and 3.31:1).
+- **Load time:** at 4× CPU throttling the page took 6.5 s to become usable. A CPU profile showed the median function was the hotspot.
+- **Network limits:** the build environment could not reach the map tiles, Leaflet or Google Fonts. The real map and fonts could only be checked on the live site.
