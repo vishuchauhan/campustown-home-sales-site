@@ -64,3 +64,11 @@ Evidence: 80/80 browser checks, 19/19 unit tests, 1335/1335 pandas comparisons a
 Checked on the live site in a real browser (the build environment could not reach tile servers):
 the CARTO base map now returns "API KEY REQUIRED" tiles. Switched to OpenStreetMap's standard tiles,
 which need no key, with a CSS filter for dark mode. Map selection already filtered correctly.
+
+## Post-merge fix: direct links and phone scrolling
+
+On the live site, `#q3` opened at Q1. Two causes: the anchor scroll ran before web fonts loaded (the
+font swap then changed heights), and the phone scroll-spy called `scrollIntoView` on a chip inside the
+sticky header, which can scroll the whole page. The anchor now re-scrolls after fonts load, and the
+index scrolls sideways only. New browser checks: direct links land on their section; scrolling never
+jumps back up.

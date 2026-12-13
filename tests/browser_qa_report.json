@@ -214,7 +214,32 @@
   {
    "test": "P2 is 150\u2013300 words",
    "status": "PASS",
-   "detail": "274"
+   "detail": "275"
+  },
+  {
+   "test": "Direct link #q3 lands at the section on a phone",
+   "status": "PASS",
+   "detail": "108"
+  },
+  {
+   "test": "Direct link #q7 lands at the section on a phone",
+   "status": "PASS",
+   "detail": "108"
+  },
+  {
+   "test": "Direct link #q10 lands at the section on a phone",
+   "status": "PASS",
+   "detail": "108"
+  },
+  {
+   "test": "Direct link #methods lands at the section on a phone",
+   "status": "PASS",
+   "detail": "108"
+  },
+  {
+   "test": "Scrolling down on a phone never jumps back up",
+   "status": "PASS",
+   "detail": "[15600, 16200, 16800, 17400, 18000]"
   },
   {
    "test": "No JavaScript errors",

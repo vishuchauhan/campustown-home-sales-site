@@ -1006,7 +1006,16 @@ async function load() {
   new IntersectionObserver(([e]) => $("#fab-filters").classList.toggle("show", e.isIntersecting && isDrawer()), { rootMargin: "-40% 0px -20% 0px" }).observe($(".explorer"));
   setupScrollSpy();
   addEventListener("popstate", () => { fromURL(); syncLabInputs(); renderQ7(); renderQ8(); renderQ9(); renderQ10(); renderGlance(); renderFilters(); renderExplorer(); renderCompare(); renderStudioShell(); renderStudio(); });
-  if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+  // Direct links (#q7 etc.): scroll once everything has rendered, and again after web fonts load,
+  // because the font swap changes the height of everything above the target.
+  const toHash = () => { const t = location.hash && document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView({ behavior: "instant" }); };
+  if (location.hash) {
+    requestAnimationFrame(toHash);
+    document.fonts?.ready.then(() => requestAnimationFrame(toHash));
+    let moved = false; const stop = () => (moved = true);
+    addEventListener("wheel", stop, { once: true, passive: true }); addEventListener("touchstart", stop, { once: true, passive: true });
+    setTimeout(() => { if (!moved) toHash(); }, 1200);
+  }
   let rw = innerWidth;
   new ResizeObserver(() => { if (Math.abs(innerWidth - rw) < 2) return; rw = innerWidth; for (const fn of charts.values()) fn(); if (map) map.invalidateSize(); }).observe(document.body);
 }
@@ -1020,7 +1029,10 @@ function setupScrollSpy() {
     const qs = Array.from({ length: 10 }, (_, i) => `q${i + 1}`);
     const curS = sections.filter((id) => seen.get(id)).at(0), curQ = qs.filter((id) => seen.get(id)).at(0);
     for (const [a, id] of navLinks) a.classList.toggle("active", id === curS || id === curQ);
-    const act = $(".qindex a.active"); if (act && innerWidth < 760) act.scrollIntoView({ block: "nearest", inline: "center" });
+    // Keep the active chip visible by scrolling only the index sideways. (scrollIntoView on an element
+    // inside the sticky header can scroll the whole page, which yanked readers back up on phones.)
+    const act = $(".qindex a.active"), qi = $(".qindex");
+    if (act && qi.scrollWidth > qi.clientWidth) qi.scrollTo({ left: act.offsetLeft - qi.clientWidth / 2 + act.offsetWidth / 2, behavior: "smooth" });
   }, { rootMargin: "-120px 0px -55% 0px" });
   for (const id of [...new Set(navLinks.values())]) { const el = document.getElementById(id); if (el) io.observe(el); }
 }
