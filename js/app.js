@@ -2,6 +2,7 @@
 // All numbers come from js/analytics.js; this file only formats and draws them.
 import * as A from "./analytics.js";
 import * as C from "./charts.js";
+import * as G from "./geo.js";
 
 const { esc } = C;
 const $ = (s, r = document) => r.querySelector(s);
@@ -151,10 +152,18 @@ function setupTheme() {
     label(); updateMapTheme();
   });
 }
+function setupQSheet() {
+  const btn = $("#q-btn"), sheet = $("#q-sheet");
+  const set = (open) => { sheet.hidden = !open; btn.setAttribute("aria-expanded", open); if (open) { $("#menu-sheet").hidden = true; $("#menu-btn").setAttribute("aria-expanded", false); } };
+  btn.addEventListener("click", () => set(sheet.hidden));
+  sheet.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) { set(false); btn.focus(); } });
+  document.addEventListener("click", (e) => { if (!sheet.hidden && !sheet.contains(e.target) && !btn.contains(e.target)) set(false); });
+}
 function setupMenu() {
   const btn = $("#menu-btn"), sheet = $("#menu-sheet");
   const set = (open) => { sheet.hidden = !open; btn.setAttribute("aria-expanded", open); btn.setAttribute("aria-label", open ? "Close menu" : "Open menu"); };
-  btn.addEventListener("click", () => set(sheet.hidden));
+  btn.addEventListener("click", () => { set(sheet.hidden); if (!sheet.hidden) { $("#q-sheet").hidden = true; $("#q-btn").setAttribute("aria-expanded", false); } });
   sheet.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
 }
@@ -190,43 +199,46 @@ function download(name, arr) {
 }
 
 // ---------- plates ----------
-function plate({ id, q, question, headline, scope, controls = "", wide = false }) {
-  return `<article class="plate${wide ? " wide" : ""}" id="${id}" aria-labelledby="${id}-h">
-    <div class="plate-text">
-      <p class="plate-no"><a href="#${id}" aria-label="Link to ${q}">${q}</a></p>
+// The large key figure above each written answer: the one number a reader should take away.
+function keyfig(id, value, caption, tone = "") { const el = $(`#${id}-key`); if (el) el.innerHTML = value == null ? "" : `<span class="kf-value ${tone}">${esc(value)}</span><span class="kf-caption">${esc(caption)}</span>`; }
+function plate({ id, q, question, headline, scope, controls = "", wide = false, flip = false }) {
+  const head = `<p class="plate-no"><a href="#${id}" aria-label="Link to ${q}">${q}</a></p>
       <h3 id="${id}-h">${esc(headline)}</h3>
       <p class="question">${esc(question)}</p>
       <p class="scope-tag">${esc(scope)}</p>
-      ${controls}
+      ${controls}`;
+  const finding = `<div class="keyfig" id="${id}-key" aria-hidden="true"></div>
       <div class="answer" id="${id}-answer" aria-live="polite"></div>
       <div class="plate-actions"><button class="btn small" type="button" id="${id}-ev">View calculation</button></div>
-      <details class="method"><summary>How this is calculated</summary><div id="${id}-method"></div></details>
-    </div>
-    <figure class="plate-fig"><figcaption class="fig-title" id="${id}-title"></figcaption><div class="chart-box" id="${id}-chart"></div>
-      <details class="data-table"><summary>Show the numbers</summary><div class="table-scroll" id="${id}-table"></div></details></figure>
-  </article>`;
+      <details class="method"><summary>How this is calculated</summary><div id="${id}-method"></div></details>`;
+  const fig = `<figure class="plate-fig"><figcaption class="fig-title" id="${id}-title"></figcaption><div class="chart-box" id="${id}-chart"></div>
+      <details class="data-table"><summary>Show the numbers</summary><div class="table-scroll" id="${id}-table"></div></details></figure>`;
+  if (wide) return `<article class="plate wide" id="${id}" aria-labelledby="${id}-h"><div class="plate-text">${head}</div><div class="plate-side">${finding}</div>${fig}</article>`;
+  return `<article class="plate${flip ? " flip" : ""}" id="${id}" aria-labelledby="${id}-h"><div class="plate-text">${head}${finding}</div>${fig}</article>`;
 }
 function smallTable(head, rows) {
   return `<table class="mini"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table>`;
 }
 const hiMark = (on) => (on ? " ★" : "");
 
+const lead2gap = (d) => d.gap.toFixed(1) + "%";
 function renderFixed() {
   const host = $("#plates-fixed");
   host.innerHTML = [
     plate({ id: "q1", q: "Q1", headline: "The price of a college town", question: "Which city has the highest median sale price? Show the median sale price of every city.", scope: "In-scope sales, $10,000–$5,000,000" }),
-    plate({ id: "q2", q: "Q2", headline: "When averages tell a different story", question: "Using all rows (no price rule), which city's mean sale price is furthest above its median, as a percent of the median? Show the mean and median of every city, and explain what causes the largest gap.", scope: "All recorded sales, no price rule" }),
-    plate({ id: "q3", q: "Q3", headline: "How analytical scope changes market rankings", question: "Rank the cities by mean sale price twice: once using all rows, and once using only sales from $10,000 to $5,000,000, inclusive. Which cities change rank, and by how many positions? Rank 1 is the highest mean.", scope: "All recorded sales vs in-scope sales",
+    plate({ id: "q2", q: "Q2", flip: true, headline: "When averages tell a different story", question: "Using all rows (no price rule), which city's mean sale price is furthest above its median, as a percent of the median? Show the mean and median of every city, and explain what causes the largest gap.", scope: "All recorded sales, no price rule" }),
+    plate({ id: "q3", q: "Q3", wide: true, headline: "How analytical scope changes market rankings", question: "Rank the cities by mean sale price twice: once using all rows, and once using only sales from $10,000 to $5,000,000, inclusive. Which cities change rank, and by how many positions? Rank 1 is the highest mean.", scope: "All recorded sales vs in-scope sales",
       controls: `<div class="seg-row q3-mode" role="radiogroup" aria-label="Chart view"><label><input type="radio" name="q3mode" value="rank" checked><span>Show ranks</span></label><label><input type="radio" name="q3mode" value="value"><span>Show mean prices</span></label></div>` }),
     plate({ id: "q4", q: "Q4", headline: "Markets in motion", question: "For each campus area, what was the percent change in median sale price from 2024 to 2025? Which campus area had the largest increase, and which had a decrease?", scope: "In-scope sales, sale year 2024 and 2025" }),
     plate({ id: "q5", q: "Q5", headline: "The speed of selling", question: "For each campus area, what is the median days on market? Which campus area is the slowest (highest median), and which is the fastest (lowest median)?", scope: "In-scope sales with both a list and a contract date" }),
-    plate({ id: "q6", q: "Q6", headline: "The hidden cost of homeownership", question: "For each campus area, what is the total annual property tax as a percent of the total sale price? Which campus area has the highest tax burden, and which has the lowest?", scope: "In-scope sales with 0 < tax < 10% of price" }),
+    plate({ id: "q6", q: "Q6", flip: true, headline: "The hidden cost of homeownership", question: "For each campus area, what is the total annual property tax as a percent of the total sale price? Which campus area has the highest tax burden, and which has the lowest?", scope: "In-scope sales with 0 < tax < 10% of price" }),
   ].join("");
   const r1 = fixed.q1, r2 = fixed.q2, r3 = fixed.q3, r4 = fixed.q4, r5 = fixed.q5, r6 = fixed.q6;
 
   // Q1
   const top1 = r1.items.find((d) => r1.answer.includes(d.key));
   $("#q1-answer").innerHTML = `<p><strong>${esc(list(r1.answer))}</strong> ${r1.answer.length > 1 ? "tie for" : "has"} the highest median sale price, <strong>${F.usd(top1.median)}</strong>, across ${F.int(top1.n)} in-scope sales. The lowest is ${esc(r1.items.at(-1).key)} at ${F.usd(r1.items.at(-1).median)}.</p>`;
+  keyfig("q1", F.usd(top1.median), `${list(r1.answer)}, the highest median of 18 cities`);
   $("#q1-title").textContent = "Median sale price by city, in-scope sales";
   draw("q1-chart", () => C.hbar($("#q1-chart"), { title: "Median sale price by city", xLabel: "Median sale price (US dollars)", format: F.usd, tickFormat: F.usdShort,
     items: r1.items.map((d) => ({ label: d.key, value: d.median, valueLabel: F.usd(d.median), hi: r1.answer.includes(d.key), tip: `${d.key}: median ${F.usd(d.median)} from ${plural(d.n, "sale")}` })) }));
@@ -238,6 +250,7 @@ function renderFixed() {
   const lead = r2.items.find((d) => r2.answer.includes(d.key)), dg = r2.diagnosis;
   $("#q2-answer").innerHTML = `<p><strong>${esc(list(r2.answer))}</strong> has the largest gap: its mean of <strong>${F.usd(lead.mean)}</strong> is <strong>${F.pct(lead.gap)}</strong> above its median of ${F.usd(lead.median)}.</p>
     <p>The cause is a handful of extreme prices pulling the mean up while the median barely moves. The largest is a single ${F.usd(dg.top.price)} sale recorded as a ${dg.top.beds}-bedroom home with ${F.int(dg.top.area)} sq ft, far beyond any other ${esc(lead.key)} sale. Removing that one sale lowers the mean to ${F.usd(dg.meanWithout)} and the gap to ${F.pct(dg.gapWithout)}; applying the price scope (which also drops ${dg.above5m - 1} more sale${dg.above5m - 1 === 1 ? "" : "s"} above $5M and ${dg.below10k} under $10,000) leaves ${F.pct(dg.gapInScope)}.</p>`;
+  keyfig("q2", `+${lead2gap(lead)}`, `${list(r2.answer)}: mean above median, all rows`);
   $("#q2-title").textContent = "Mean and median sale price by city, all recorded sales";
   draw("q2-chart", () => C.dumbbell($("#q2-chart"), { title: "Mean vs median sale price by city", xLabel: "Sale price (US dollars)", format: F.usdShort, aLabel: "Mean", bLabel: "Median",
     items: r2.items.map((d) => ({ label: d.key, a: d.mean, b: d.median, hi: r2.answer.includes(d.key), note: F.signedPct(d.gap),
@@ -250,6 +263,7 @@ function renderFixed() {
   const movers = r3.changed;
   $("#q3-answer").innerHTML = `<p><strong>${movers.length} cities change rank.</strong> ${movers.map((d) => `<strong>${esc(d.key)}</strong> ${d.change > 0 ? "rises" : "falls"} ${Math.abs(d.change)} position${Math.abs(d.change) === 1 ? "" : "s"} (${d.rankAll} → ${d.rankValid})`).join("; ")}. The other ${ctx.cities.length - movers.length} keep their rank.</p>
     <p>Applying the scope removes ${F.int(ctx.rawRows.length - ctx.validRows.length)} sales. Athens loses the most from its mean because it held the largest out-of-scope sale.</p>`;
+  keyfig("q3", `${movers.length} of ${ctx.cities.length}`, "cities change rank when the price scope is applied");
   $("#q3-title").textContent = "Rank by mean sale price: all recorded sales (left) vs in-scope sales (right)";
   const q3draw = () => C.slope($("#q3-chart"), { title: "City rank by mean sale price, before and after the price scope", leftTitle: "All sales", rightTitle: "In-scope",
     mode: $("input[name=q3mode]:checked").value, format: F.usdShort,
@@ -265,6 +279,7 @@ function renderFixed() {
   const big = r4.items.find((d) => r4.largest.includes(d.key));
   $("#q4-answer").innerHTML = `<p><strong>${esc(list(r4.largest.map(short)))}</strong> had the largest increase: <strong>${F.signedPct(big.change)}</strong>, from ${F.usd(big.m2024)} in 2024 to ${F.usd(big.m2025)} in 2025.</p>
     <p>${r4.decrease.length ? `<strong>${r4.decrease.length} campus area${r4.decrease.length > 1 ? "s" : ""} decreased:</strong> ${r4.items.filter((d) => d.change < 0).map((d) => `${esc(short(d.key))} (${F.signedPct(d.change)})`).join(" and ")}.` : "No campus area decreased."} These compare the homes that sold in each year, not the same homes revalued.</p>`;
+  keyfig("q4", F.signedPct(big.change), `${list(r4.largest.map(short))}, the largest rise; ${r4.decrease.length} campus areas fell`, "pos");
   $("#q4-title").textContent = "Change in median sale price, 2024 to 2025, by campus area";
   draw("q4-chart", () => C.diverging($("#q4-chart"), { title: "Percent change in median sale price 2024–2025", xLabel: "Change in median sale price (%)", format: (v) => `${v}%`,
     items: r4.items.map((d) => ({ label: short(d.key), value: d.change, valueLabel: F.signedPct(d.change), detail: `${F.usdShort(d.m2024)} → ${F.usdShort(d.m2025)}`, hi: r4.largest.includes(d.key) || d.change < 0,
@@ -276,6 +291,7 @@ function renderFixed() {
   // Q5
   const slow = r5.items.find((d) => r5.slowest.includes(d.key)), fast = r5.items.find((d) => r5.fastest.includes(d.key));
   $("#q5-answer").innerHTML = `<p>The slowest is <strong>${esc(list(r5.slowest.map(short)))}</strong> at a median of <strong>${F.days(slow.median)}</strong>. ${r5.fastest.length > 1 ? `<strong>${r5.fastest.length} campus areas tie for fastest</strong> at <strong>${F.days(fast.median)}</strong>: ${esc(list(r5.fastest.map(short)))}.` : `The fastest is <strong>${esc(short(r5.fastest[0]))}</strong> at <strong>${F.days(fast.median)}</strong>.`}</p>`;
+  keyfig("q5", `${F.daysN(slow.median)} vs ${F.daysN(fast.median)} days`, `slowest (${list(r5.slowest.map(short))}) vs fastest (${r5.fastest.length}-way tie)`);
   $("#q5-title").textContent = "Median days on market by campus area";
   draw("q5-chart", () => C.lollipop($("#q5-chart"), { title: "Median days on market by campus area", xLabel: "Median days from listing to contract", format: F.daysN,
     items: r5.items.map((d) => ({ label: short(d.key), value: d.median, valueLabel: F.days(d.median), hi: r5.slowest.includes(d.key) || r5.fastest.includes(d.key),
@@ -289,6 +305,7 @@ function renderFixed() {
   const bil = r6.billion[0];
   $("#q6-answer").innerHTML = `<p><strong>${esc(list(r6.highest.map(short)))}</strong> has the highest tax burden: annual property tax equals <strong>${F.pct(hi6.burden, 2)}</strong> of total sale price. <strong>${esc(list(r6.lowest.map(short)))}</strong> has the lowest at <strong>${F.pct(lo6.burden, 2)}</strong>.</p>
     ${bil ? `<p>The ${F.usd(bil.tax)} tax bill on a ${esc(bil.cityKey)} sale fails the under-10%-of-price test, so it is left out of both sums.</p>` : ""}`;
+  keyfig("q6", `${F.pct(hi6.burden, 2)} vs ${F.pct(lo6.burden, 2)}`, `highest (${list(r6.highest.map(short))}) vs lowest (${list(r6.lowest.map(short))}) tax burden`);
   $("#q6-title").textContent = "Total annual property tax as a percent of total sale price";
   draw("q6-chart", () => C.lollipop($("#q6-chart"), { title: "Aggregate property tax burden by campus area", xLabel: "Total tax ÷ total sale price (%)", format: (v) => `${v}%`, stem: false,
     items: r6.items.map((d) => ({ label: short(d.key), value: d.burden, valueLabel: F.pct(d.burden, 2), hi: r6.highest.includes(d.key) || r6.lowest.includes(d.key),
@@ -306,7 +323,7 @@ function renderLabShell() {
   $("#plates-lab").innerHTML = [
     plate({ id: "q7", q: "Q7", headline: "What does your bedroom requirement cost?", question: "For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count.", scope: "In-scope sales with exactly the selected bedrooms",
       controls: `<div class="controls"><label>Bedrooms (exactly)<select id="q7-beds">${bedsOpts.map((b) => opt(b, b, L.q7)).join("")}</select></label></div>` }),
-    plate({ id: "q8", q: "Q8", headline: "Market speed within your budget", question: "For a selected price range, which city has the shortest median days on market? Show every city's median days on market and the number of sales used.", scope: "In-scope sales in your price range with both dates",
+    plate({ id: "q8", q: "Q8", flip: true, headline: "Market speed within your budget", question: "For a selected price range, which city has the shortest median days on market? Show every city's median days on market and the number of sales used.", scope: "In-scope sales in your price range with both dates",
       controls: `<div class="controls"><label>Minimum price ($)<input id="q8-lo" type="number" inputmode="numeric" min="0" step="1000" value="${esc(L.q8lo)}"></label><label>Maximum price ($)<input id="q8-hi" type="number" inputmode="numeric" min="0" step="1000" value="${esc(L.q8hi)}"></label></div>` }),
     plate({ id: "q9", q: "Q9", headline: "The rhythm of real estate", question: "For a selected city and year, how many sales were recorded in each month, January to December? Use all rows with a sale date. Identify the month with the most sales.", scope: "All recorded sales with a sale date, no price rule",
       controls: `<div class="controls"><label>City<select id="q9-city">${ctx.cities.map((c) => opt(c, c, L.q9c)).join("")}</select></label><label>Year<select id="q9-year">${ctx.years.map((y) => opt(y, y, L.q9y)).join("")}</select></label></div>` }),
@@ -335,6 +352,7 @@ function renderQ7() {
   $("#q7-answer").innerHTML = withSales.length
     ? `<p>For homes with exactly <strong>${r.beds} bedroom${r.beds === 1 ? "" : "s"}</strong>, <strong>${esc(list(r.answer))}</strong> ${r.answer.length > 1 ? "tie for" : "has"} the lowest median sale price: <strong>${F.usd(best.median)}</strong>${r.answer.length === 1 ? `, from ${plural(best.n, "sale")}` : ""}. ${F.int(r.meta.n)} in-scope sales across ${withSales.length} cities match.${none.length ? ` ${none.length} ${none.length === 1 ? "city has" : "cities have"} no such sales.` : ""}</p>${best.n < 5 ? `<p class="warn">This median rests on fewer than five sales.</p>` : ""}`
     : `<p class="empty">No in-scope sale has exactly ${r.beds} bedrooms. Choose another number.</p>`;
+  keyfig("q7", withSales.length ? F.usd(best.median) : null, `lowest median for exactly ${r.beds} bedroom${r.beds === 1 ? "" : "s"}: ${list(r.answer)}`);
   $("#q7-title").textContent = `Median sale price by city, homes with exactly ${r.beds} bedroom${r.beds === 1 ? "" : "s"}`;
   draw("q7-chart", () => C.hbar($("#q7-chart"), { title: $("#q7-title").textContent, xLabel: "Median sale price (US dollars)", format: F.usd, tickFormat: F.usdShort,
     countLabel: "Sales",
@@ -348,7 +366,7 @@ function renderQ8() {
   const box = $("#q8-answer");
   if (!r.ok) {
     const msg = { empty: "Enter both a minimum and a maximum price.", negative: "Prices can't be negative.", order: "The minimum is higher than the maximum. Swap them or change one to see results." }[r.reason];
-    box.innerHTML = `<p class="empty">${msg}</p>`; $("#q8-chart").innerHTML = ""; $("#q8-table").innerHTML = ""; $("#q8-title").textContent = "Median days on market by city"; charts.delete("q8-chart"); return;
+    box.innerHTML = `<p class="empty">${msg}</p>`; keyfig("q8", null); $("#q8-chart").innerHTML = ""; $("#q8-table").innerHTML = ""; $("#q8-title").textContent = "Median days on market by city"; charts.delete("q8-chart"); return;
   }
   const best = r.items.find((d) => r.answer.includes(d.key)), used = r.items.filter((d) => d.n > 0);
   const range = `${F.usd(r.lo)}–${F.usd(r.hi)}`;
@@ -356,6 +374,7 @@ function renderQ8() {
   box.innerHTML = used.length
     ? `<p>Between <strong>${range}</strong> (inclusive), <strong>${esc(list(r.answer))}</strong> ${r.answer.length > 1 ? "tie for" : "has"} the shortest median days on market: <strong>${F.days(best.median)}</strong>${r.answer.length === 1 ? `, from ${plural(best.n, "sale")}` : ""}. ${F.int(r.meta.n)} sales with both dates are used.${scopeNote}</p>${best.n < 5 ? `<p class="warn">This median rests on fewer than five sales.</p>` : ""}`
     : `<p class="empty">No in-scope sale with both dates falls between ${range}.${scopeNote} Widen the range.</p>`;
+  keyfig("q8", used.length ? F.days(best.median) : null, `fastest median in this range: ${list(r.answer)}`);
   $("#q8-title").textContent = `Median days on market by city, sales ${range}`;
   draw("q8-chart", () => C.lollipop($("#q8-chart"), { title: $("#q8-title").textContent, xLabel: "Median days from listing to contract", format: F.daysN,
     countLabel: "Sales used",
@@ -372,6 +391,7 @@ function renderQ9() {
   $("#q9-answer").innerHTML = r.total
     ? `<p>In <strong>${r.year}</strong>, <strong>${esc(r.city)}</strong> recorded <strong>${plural(r.total, "sale")}</strong>. The busiest month ${r.peak.length > 1 ? "was a tie between" : "was"} <strong>${esc(list(peakNames))}</strong>, with <strong>${plural(r.peakVal, "sale")}</strong>${r.peak.length > 1 ? " each" : ""}.${r.outOfScope ? ` This count includes ${plural(r.outOfScope, "sale")} outside the price scope, as the question asks for all rows.` : ""}</p>${r.year === 2026 || r.year === 2023 ? `<p class="warn">${r.year === 2026 ? "The data was collected in March 2026, so 2026 covers only January to March." : "Sale dates start in late March 2023, so early 2023 is not covered."}</p>` : ""}`
     : `<p class="empty">${esc(r.city)} has no recorded sales in ${r.year}. Choose another year.</p>`;
+  keyfig("q9", r.total ? `${peakNames.map((n) => n.slice(0, 3)).join(", ")}: ${r.peakVal}` : null, `busiest month${r.peak.length > 1 ? "s (tie)" : ""} of ${F.int(r.total)} sales in ${r.year}`);
   $("#q9-title").textContent = `Recorded sales per month, ${r.city}, ${r.year}`;
   draw("q9-chart", () => C.columns($("#q9-chart"), { title: $("#q9-title").textContent, yLabel: "Sales recorded", xLabel: `Month of sale_date, ${r.year}`, note: `Total ${r.year}: ${plural(r.total, "sale")}`,
     items: r.months.map((m) => ({ label: m.key, value: m.count, hi: r.peak.includes(m.month), tip: `${names[m.month - 1]} ${r.year}: ${plural(m.count, "sale")}` })) }));
@@ -381,11 +401,12 @@ function renderQ9() {
 }
 function renderQ10() {
   const L = state.lab, r = A.q10(ctx, L.q10u, L.q10b, L.q10m);
-  if (!r.ok) { $("#q10-answer").innerHTML = `<p class="empty">Enter a maximum budget and a minimum number of bedrooms (0 or more).</p>`; $("#q10-chart").innerHTML = ""; charts.delete("q10-chart"); return; }
+  if (!r.ok) { keyfig("q10", null); $("#q10-answer").innerHTML = `<p class="empty">Enter a maximum budget and a minimum number of bedrooms (0 or more).</p>`; $("#q10-chart").innerHTML = ""; charts.delete("q10-chart"); return; }
   const scopeNote = r.budget > A.PRICE_MAX ? ` Sales above $5,000,000 are never counted, even with a higher budget.` : "";
   $("#q10-answer").innerHTML = r.n
     ? `<p>Near <strong>${esc(short(r.uni))}</strong>, <strong>${plural(r.n, "sale")}</strong> cost ${F.usd(r.budget)} or less with ${r.minBeds} or more bedrooms. Their median distance to campus is <strong>${F.mi(r.median)}</strong>${r.nDist !== r.n ? ` (from the ${F.int(r.nDist)} with a recorded distance)` : ""}.${scopeNote}</p>`
     : `<p class="empty">No in-scope sale near ${esc(short(r.uni))} costs ${F.usd(r.budget)} or less with ${r.minBeds}+ bedrooms. Try a higher budget or fewer bedrooms.${scopeNote}</p>`;
+  keyfig("q10", r.n ? F.mi(r.median) : null, `median distance across ${plural(r.n, "matching sale")}`);
   $("#q10-title").textContent = `Distance to campus of matching sales, ${short(r.uni)}`;
   const maxMiles = Math.max(...ctx.validRows.filter((x) => x.uni === r.uni).map((x) => x.miles));
   if (r.n) draw("q10-chart", () => C.histogram($("#q10-chart"), { title: $("#q10-title").textContent, values: r.distances, median: r.median, binWidth: 0.5, domain: [0, Math.ceil(maxMiles)], xLabel: "Straight-line miles to campus" }));
@@ -671,45 +692,96 @@ function drawLocator(el, counts, interactive) {
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCity(g.dataset.loc); } });
   }
 }
-// Hero atlas: one station per campus area (its towns as small points, faint contour rings), labelled
-// in a column on the right with leader lines so neighbouring campuses never collide. Selecting a
-// campus opens the Explorer filtered to it.
-function drawHeroAtlas(el) {
+// Hero atlas. US state boundaries (us-atlas, ISC licence, US Census Bureau data) drawn in an Albers
+// equal-area projection, with one station per campus area at the median coordinates of its sales.
+// Boundaries load in the background; without them the projected graticule and stations still work.
+const US_ATLAS_URL = "https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json";
+let usTopo = null, usTopoTried = false;
+function loadUSAtlas() {
+  if (usTopoTried) return; usTopoTried = true;
+  fetch(US_ATLAS_URL).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((t) => { usTopo = t; if (charts.has("hero-map")) charts.get("hero-map")(); }).catch(() => {});
+}
+let campusStats = null;
+function getCampusStats() {
+  if (campusStats) return campusStats;
   const P = POINTS || (POINTS = cityPoints());
-  const camp = ctx.unis.map((u) => {
-    const rows = ctx.rawRows.filter((r) => r.uni === u);
-    return { key: u, lat: A.median(rows.map((r) => r.lat)), lon: A.median(rows.map((r) => r.lon)), n: rows.length,
-      med: A.median(rows.filter((r) => r.valid).map((r) => r.price)), towns: P.filter((p) => ctx.cityUni[p.key].includes(u)) };
+  campusStats = ctx.unis.map((u) => {
+    const rows = ctx.rawRows.filter((r) => r.uni === u), v = rows.filter((r) => r.valid), sm = A.summarize(v);
+    const q4 = fixed.q4.items.find((d) => d.key === u);
+    return { key: u, ...sm, nScope: sm.n, lat: A.median(rows.map((r) => r.lat)), lon: A.median(rows.map((r) => r.lon)), n: rows.length,
+      change: q4?.change, towns: P.filter((p) => ctx.cityUni[p.key].includes(u)) };
   });
+  return campusStats;
+}
+function drawHeroAtlas(el) {
+  const camp = getCampusStats();
   const w = Math.max(300, el.clientWidth || 640), narrow = w < 560;
-  const h = Math.round(w * (narrow ? 0.9 : 0.6)), col = narrow ? 118 : 150, pad = narrow ? 22 : 34;
-  const pr = fitProjection(camp, w - col, h, pad), max = Math.max(...camp.map((c) => c.n));
-  const rad = (c) => (narrow ? 4 : 6) + (narrow ? 10 : 15) * Math.sqrt(c.n / max);
-  let s = `<svg viewBox="0 0 ${w} ${h}" class="atlas-svg" role="group" aria-label="Map of the 11 campus areas">` + graticule(pr, w - col + 10, h);
-  for (const c of camp) s += `<g class="contour" aria-hidden="true">${[1.8, 2.7].map((m) => `<circle cx="${pr.x(c.lon).toFixed(1)}" cy="${pr.y(c.lat).toFixed(1)}" r="${(rad(c) * m).toFixed(1)}"/>`).join("")}</g>`;
-  // Label column: campuses east of the Plains, ordered by latitude, spaced at least `gap` apart.
-  const gap = narrow ? 19 : 22, lx = w - col + 14;
-  const east = camp.filter((c) => c.lon > -100).map((c) => ({ c, y: pr.y(c.lat) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < east.length; i++) east[i].y = Math.max(east[i].y, east[i - 1].y + gap);
-  const over = east.length ? east.at(-1).y - (h - 12) : 0;
-  if (over > 0) for (const e of east) e.y -= over;
-  for (let i = east.length - 2; i >= 0; i--) east[i].y = Math.min(east[i].y, east[i + 1].y - gap);
-  const ly = new Map(east.map((e) => [e.c.key, e.y]));
-  for (const c of [...camp].sort((a, b) => b.n - a.n)) {
-    const cx = pr.x(c.lon), cy = pr.y(c.lat), r = rad(c), y = ly.get(c.key);
+  const h = Math.round(w * (narrow ? 0.78 : 0.62)), col = narrow ? 104 : 140, pad = narrow ? 8 : 16;
+  const { project } = G.fitAlbers(w - col, h, pad);
+  const max = Math.max(...camp.map((c) => c.n));
+  const rad = (c) => (narrow ? 3.5 : 5) + (narrow ? 8 : 12) * Math.sqrt(c.n / max);
+  let s = `<svg viewBox="0 0 ${w} ${h}" class="atlas-svg" role="group" aria-label="Map of the United States with the 11 campus areas">`;
+  // Graticule: projected parallels and meridians, every 5 degrees.
+  let g = "";
+  for (let lat = 25; lat <= 50; lat += 5) g += G.pathData([Array.from({ length: 61 }, (_, i) => [-130 + i, lat])], project, 1).replace(/Z/g, "");
+  for (let lon = -125; lon <= -65; lon += 5) g += G.pathData([Array.from({ length: 31 }, (_, i) => [lon, 22 + i])], project, 1).replace(/Z/g, "");
+  s += `<path class="grat-line" d="${g}"/>`;
+  if (usTopo) {
+    const arcs = G.decodeArcs(usTopo), geoms = usTopo.objects.states.geometries.filter((st) => G.isLower48(st.id));
+    const states = geoms.map((st) => G.pathData(G.rings(st, arcs), project, narrow ? 1.2 : 0.8)).join("");
+    s += `<path class="land" d="${states}"/>`;
+  }
+  for (const c of camp) { const [cx, cy] = project(c.lon, c.lat); s += `<g class="contour" aria-hidden="true">${[1.8, 2.6].map((m) => `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(rad(c) * m).toFixed(1)}"/>`).join("")}</g>`; }
+  // Labels in a column on the right, ordered by latitude, joined to stations by leader lines.
+  const gap = narrow ? 17 : 21, lx = w - col + (narrow ? 10 : 16);
+  const lab = camp.filter((c) => c.lon > -100).map((c) => ({ c, y: project(c.lon, c.lat)[1] })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + gap);
+  const over = lab.at(-1).y - (h - 10); if (over > 0) for (const l of lab) l.y -= over;
+  for (let i = lab.length - 2; i >= 0; i--) lab[i].y = Math.min(lab[i].y, lab[i + 1].y - gap);
+  const ly = new Map(lab.map((l) => [l.c.key, l.y]));
+  camp.forEach((c, i) => {
+    const [cx, cy] = project(c.lon, c.lat), r = rad(c), y = ly.get(c.key);
     const label = y != null
-      ? `<path class="leader" d="M${(cx + r).toFixed(1)},${cy.toFixed(1)} L${(lx - 18).toFixed(1)},${y.toFixed(1)} H${(lx - 4).toFixed(1)}"/><text class="station-label" x="${lx}" y="${(y + 4).toFixed(1)}">${esc(short(c.key))}</text>`
+      ? `<path class="leader" d="M${(cx + r).toFixed(1)},${cy.toFixed(1)} L${(lx - 14).toFixed(1)},${y.toFixed(1)} H${(lx - 4).toFixed(1)}"/><text class="station-label" x="${lx}" y="${(y + 4).toFixed(1)}">${esc(short(c.key))}</text>`
       : `<text class="station-label" x="${(cx + r + 6).toFixed(1)}" y="${(cy + 4).toFixed(1)}">${esc(short(c.key))}</text>`;
-    s += `<g class="station" data-campus="${esc(c.key)}" tabindex="0" role="button" aria-label="${esc(c.key)}: ${F.int(c.n)} recorded sales. Open in the Explorer" data-tip="${esc(`${c.key}: ${F.int(c.n)} recorded sales in ${list(c.towns.map((t) => t.key))}; median ${F.usd(c.med)} in scope`)}">
-      ${label}<circle class="station-ring" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"/>
-      ${c.towns.map((t) => `<circle class="town-pt" cx="${pr.x(t.lon).toFixed(1)}" cy="${pr.y(t.lat).toFixed(1)}" r="${narrow ? 1.5 : 2}"/>`).join("")}</g>`;
-  }
-  el.innerHTML = s + "</svg>";
+    s += `<g class="station" data-campus="${esc(c.key)}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(c.key)}: ${F.int(c.n)} recorded sales. Show details" style="--i:${i}">
+      ${label}
+      <circle class="station-ring" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"/>
+      ${c.towns.map((t) => { const [tx, ty] = project(t.lon, t.lat); return `<circle class="town-pt" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${narrow ? 1.4 : 1.8}"/>`; }).join("")}</g>`;
+  });
+  el.innerHTML = s + `</svg><div class="atlas-card" id="atlas-card" role="dialog" aria-live="polite" hidden></div>`;
+  if (!usTopo) loadUSAtlas();
+  const card = $("#atlas-card", el);
+  let pinned = null;
+  const show = (g, pin) => {
+    const c = camp.find((x) => x.key === g.dataset.campus);
+    const st = el.querySelector(`[data-campus="${CSS.escape(c.key)}"] .station-ring`).getBoundingClientRect(), box = el.getBoundingClientRect();
+    card.innerHTML = `<p class="ac-name">${esc(c.key)}</p><p class="ac-towns">${esc(list(c.towns.map((t) => t.key)))}</p>
+      <dl class="ac-grid"><div><dt>Median price</dt><dd>${F.usd(c.medianPrice)}</dd></div><div><dt>2024→25</dt><dd class="${c.change >= 0 ? "pos" : "neg"}">${F.signedPct(c.change)}</dd></div>
+      <div><dt>Days on market</dt><dd>${F.daysN(c.medianDom)}</dd></div><div><dt>Miles to campus</dt><dd>${F.mi(c.medianMiles)}</dd></div>
+      <div><dt>Tax burden</dt><dd>${F.pct(c.taxBurden, 2)}</dd></div><div><dt>Recorded sales</dt><dd>${F.int(c.n)}</dd></div></dl>
+      <p class="fine">Medians of in-scope sales.</p>
+      <button class="btn small primary" type="button" data-go>Explore ${esc(short(c.key))} sales</button>${pin ? `<button class="icon-btn ac-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ""}`;
+    card.hidden = false;
+    const cw = card.offsetWidth, chh = card.offsetHeight;
+    let left = st.left - box.left + st.width / 2 - cw / 2, top = st.top - box.top - chh - 10;
+    if (top < 0) top = st.bottom - box.top + 10;
+    left = Math.max(0, Math.min(left, box.width - cw));
+    card.style.left = `${left}px`; card.style.top = `${top}px`;
+    card.querySelector("[data-go]").onclick = () => { state.f = { ...A.DEFAULT_FILTERS, uni: c.key }; pushNext = true; onFilters(true); card.hidden = true; pinned = null; $("#explorer").scrollIntoView(); };
+    const cl = card.querySelector(".ac-close"); if (cl) cl.onclick = () => { card.hidden = true; pinned = null; g.focus(); };
+    $$(".station", el).forEach((x) => x.classList.toggle("on", x === g));
+  };
+  const hide = () => { if (!pinned) { card.hidden = true; $$(".station", el).forEach((x) => x.classList.remove("on")); } };
   for (const g of $$("[data-campus]", el)) {
-    const go = () => { state.f = { ...A.DEFAULT_FILTERS, uni: g.dataset.campus }; pushNext = true; onFilters(true); $("#explorer").scrollIntoView(); };
-    g.addEventListener("click", go);
-    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    g.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !pinned) show(g, false); });
+    g.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") setTimeout(() => { if (!card.matches(":hover")) hide(); }, 120); });
+    g.addEventListener("click", () => { pinned = g; show(g, true); card.querySelector("[data-go]").focus({ preventScroll: true }); });
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pinned = g; show(g, true); card.querySelector("[data-go]").focus(); } });
   }
+  card.addEventListener("pointerleave", () => setTimeout(hide, 120));
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) { const g = pinned; pinned = null; hide(); g?.focus(); } });
+  document.addEventListener("click", (e) => { if (pinned && !el.contains(e.target)) { pinned = null; hide(); } });
 }
 
 // ---------- compare ----------
@@ -763,24 +835,26 @@ function renderStudioShell() {
   $("#studio-body").innerHTML = `
   <article class="tool" id="unlock">
     <div class="tool-text">
+      <p class="tool-q">How much more choice would a bigger budget have bought?</p>
       <h3>Budget unlock curve</h3>
-      <p>How many past sales would have fit your needs at each budget? The curve climbs one step for every recorded sale, at its actual price.</p>
+      <p>The curve climbs one step for every past sale that met your needs, at its actual price. Point at or tap the chart to read any budget.</p>
       <div class="controls">
-        <label>Campus area<select id="s-uni"><option value="">All campus areas</option>${ctx.unis.map((u) => opt(u, u, S.su)).join("")}</select></label>
+        <label>Campus area<select id="s-uni"><option value="">All campus areas</option>${ctx.unis.map((u) => opt(u, short(u), S.su)).join("")}</select></label>
         <label>Maximum budget ($)<input id="s-budget" type="number" inputmode="numeric" min="0" step="5000" value="${esc(S.sb)}"></label>
         <label>Minimum bedrooms<input id="s-beds" type="number" inputmode="numeric" min="0" step="1" value="${esc(S.sm)}"></label>
         <label>Maximum miles to campus<input id="s-miles" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(S.sd)}" placeholder="Any"></label>
       </div>
       <div id="unlock-answer" class="answer" aria-live="polite"></div>
     </div>
-    <figure class="tool-fig"><figcaption class="fig-title">Matching historical sales at or below each budget</figcaption><div id="unlock-chart" class="chart-box"></div></figure>
+    <figure class="tool-fig"><figcaption class="fig-title">Matching historical sales at or below each budget</figcaption><div id="unlock-chart" class="chart-box"></div><p class="fine" id="unlock-note"></p>
+      <figcaption class="fig-title sub">What each extra $50,000 above your budget would have added</figcaption><div id="unlock-steps" class="chart-box"></div></figure>
   </article>
   <article class="tool" id="match">
-    <div class="tool-text"><h3>Housing decision lab</h3><p>The same requirements, applied to every campus area. Match rate = matching sales ÷ all in-scope sales in that area.</p><button class="btn small" type="button" id="match-dl">Download (CSV)</button></div>
+    <div class="tool-text"><p class="tool-q">Where do my requirements fit the market best?</p><h3>Housing decision lab</h3><p>The same requirements, applied to every campus area. Match rate = matching sales ÷ all in-scope sales in that area.</p><button class="btn small" type="button" id="match-dl">Download (CSV)</button></div>
     <div id="match-table" class="table-scroll"></div>
   </article>
   <article class="tool" id="frontier">
-    <div class="tool-text"><h3>Market trade-off frontier</h3>
+    <div class="tool-text"><p class="tool-q">Which towns are not beaten on both things I care about?</p><h3>Market trade-off frontier</h3>
       <p>Each bubble is a town, sized by its number of sales. Highlighted towns are <em>efficient</em>: no other town is at least as good on both measures and better on one. Several can be efficient at once, because each offers a different trade.</p>
       <div class="controls"><label>Horizontal measure<select id="fx">${FRONT_METRICS.map((m) => opt(m.k, m.label, "medianPrice")).join("")}</select></label><label>Vertical measure<select id="fy">${FRONT_METRICS.map((m) => opt(m.k, m.label, "medianMiles")).join("")}</select></label></div>
       <div id="frontier-answer" class="answer" aria-live="polite"></div>
@@ -809,8 +883,20 @@ function renderStudio() {
   $("#unlock-answer").innerHTML = curve.total
     ? `<p><strong>${F.int(at)} of ${F.int(curve.total)}</strong> past sales ${where} with ${S.sm || 0}+ bedrooms${S.sd ? ` within ${S.sd} miles` : ""} sold at or below ${budget == null ? "any price" : F.usd(budget)}.${next != null ? ` The next one up sold for ${F.usd(next)}. Another $50,000 of budget would have covered ${plural(plus50, "more sale")}.` : budget != null ? " That is every matching sale." : ""}</p><p class="fine">Historical recorded sales, not homes available today.</p>`
     : `<p class="empty">No past sale matches these requirements. Lower the bedrooms or raise the distance.</p>`;
-  if (curve.total) draw("unlock-chart", () => C.stepCurve($("#unlock-chart"), { title: "Budget unlock curve", prices: curve.prices, budget, atBudget: at, format: F.usdShort, xLabel: "Maximum budget (US dollars)", yLabel: "Matching sales", xmax: Math.max(curve.prices.at(-1), budget || 0) }));
-  else { $("#unlock-chart").innerHTML = ""; charts.delete("unlock-chart"); }
+  if (curve.total) {
+    // Show the budget range that matters: up to 2.5× the budget or the 97th-percentile price, whichever is
+    // larger. Sales above the axis are counted in the note, never dropped from the totals.
+    const p97 = curve.prices[Math.floor((curve.prices.length - 1) * 0.97)];
+    const xmax = C.niceTicks(0, Math.min(curve.prices.at(-1), Math.max(p97, (budget || 0) * 2.5)), innerWidth < 480 ? 3 : 6).at(-1);
+    const beyond = curve.total - A.countAtOrBelow(curve.prices, xmax);
+    $("#unlock-note").textContent = beyond ? `The axis stops at ${F.usd(xmax)}; ${plural(beyond, "matching sale")} sold above it.` : "";
+    draw("unlock-chart", () => C.stepCurve($("#unlock-chart"), { title: "Budget unlock curve", prices: curve.prices, budget, atBudget: at, format: F.usdShort, xLabel: "Maximum budget (US dollars)", yLabel: "Matching sales", xmax: Math.max(xmax, budget || 0) - 1e-6 }));
+    const base = budget ?? 0, steps = Array.from({ length: 6 }, (_, i) => {
+      const lo = base + i * 50000, hi = lo + 50000, n = A.countAtOrBelow(curve.prices, hi) - A.countAtOrBelow(curve.prices, lo);
+      return { label: `+${(i + 1) * 50}K`, value: n, tip: `${F.usd(lo + 1)}–${F.usd(hi)}: ${plural(n, "more sale")}` };
+    });
+    draw("unlock-steps", () => C.miniBars($("#unlock-steps"), { title: "Sales added by each extra $50,000", caption: "Sales added per extra $50K", items: steps }));
+  } else { for (const id of ["unlock-chart", "unlock-steps"]) { $("#" + id).innerHTML = ""; charts.delete(id); } }
   const lab = A.decisionLab(ctx, { budget: S.sb, minBeds: S.sm, maxMiles: S.sd }, "uni");
   const maxRate = Math.max(...lab.map((d) => d.rate || 0), 1);
   $("#match-table").innerHTML = `<table class="mini match"><thead><tr><th scope="col">Campus area</th><th scope="col">Historical match rate</th><th scope="col">Matches / eligible</th><th scope="col">Median price</th><th scope="col">Median miles</th><th scope="col">Median days on market</th></tr></thead><tbody>${lab.map((d) => `<tr${d.key === S.su ? ' class="sel"' : ""}><th scope="row">${esc(short(d.key))}</th><td><span class="rate"><i style="width:${(100 * (d.rate || 0)) / maxRate}%"></i></span>${F.pct(d.rate)}</td><td>${F.int(d.matches)} / ${F.int(d.eligible)}</td><td>${F.usd(d.medianPrice)}</td><td>${F.mi(d.medianMiles)}</td><td>${F.daysN(d.medianDom)}</td></tr>`).join("")}</tbody></table>
@@ -853,6 +939,7 @@ function renderInsights() {
   <article class="insight" id="p1"><h3><span class="plate-no">P1</span> Data quality: extreme sale prices</h3>
     <div class="insight-grid"><div class="prose" id="p1-text">${p1}</div>
     <figure class="fig"><figcaption class="fig-title">Mean and median before and after the price scope, cities with excluded sales</figcaption>
+      <p class="tool-q">Data quality lens: what happens to averages if every recorded sale is kept?</p>
       <div class="seg-row lens" role="radiogroup" aria-label="Scope"><label><input type="radio" name="lens" value="all" checked><span>All recorded sales</span></label><label><input type="radio" name="lens" value="valid"><span>In-scope sales</span></label></div>
       <div id="p1-chart" class="chart-box"></div>
       <div class="table-scroll">${smallTable(["City", "Excluded", "Mean, all", "Mean, in-scope", "Median, all", "Median, in-scope", "Mean rank"], affected.map((d) => [d.key, d.out, F.usd(d.meanAll), F.usd(d.meanV), F.usd(d.medAll), F.usd(d.medV), d.rankAll === d.rankV ? `${d.rankAll}` : `${d.rankAll} → ${d.rankV}`]))}</div>
@@ -876,7 +963,7 @@ const ordinal = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return
 const P2_TEXT = `<p>I built CampusAtlas with Claude as a coding agent instead of a Jupyter notebook. The agent was far faster at the tedious parts: CSV loading, ten question sections, filters, URL sharing and the phone layout, all on one shared calculation engine so every chart and written answer agree.</p>
   <p>Judgment still had to come from me. The rules (an inclusive $10,000–$5,000,000 scope, city plus state, contract minus list date, report every tie) had to be stated precisely before any output could be trusted. To check the agent, I had it write a separate pandas script that recomputes every answer, then compare the two: 1,335 checks, all in agreement. That check surfaced things a quick notebook glance can hide. In Q5, four campus areas tie for the fastest median at 7 days, while pandas' <code>idxmin()</code> would return only one.</p>
   <p>The agent also made mistakes I had to catch. In Part 1 it wrote my page without testing it on the real data, and its city table overflowed the screen; I only saw that on the live site. In Part 2, screenshots and automated layout checks caught overlapping chart labels and text running off phone screens. In a notebook every intermediate table is in front of me, so errors surface sooner; with an agent I have to ask for evidence.</p>
-  <p>I prefer to split the work by task. I would explore the data and verify numbers in a notebook, where I can see each step, and use the agent to build and polish the site around those verified results. The site is also more reproducible than a notebook: it recomputes everything from the raw CSV on every visit.</p>`;
+  <p>I prefer to split the work by task. I would explore the data and verify numbers in a notebook, where I can see each step, and use the agent to build and polish the site around those verified results. Reproducibility differs rather than improves: the site recomputes every result from the raw CSV on each visit, and a notebook is just as reproducible when its cells are run in order from a clean start.</p>`;
 
 // ---------- methods ----------
 function renderMethods() {
@@ -1005,6 +1092,7 @@ async function load() {
   $("#fab-filters").onclick = openDrawer;
   new IntersectionObserver(([e]) => $("#fab-filters").classList.toggle("show", e.isIntersecting && isDrawer()), { rootMargin: "-40% 0px -20% 0px" }).observe($(".explorer"));
   setupScrollSpy();
+  if (!location.hash) setupReveal();
   addEventListener("popstate", () => { fromURL(); syncLabInputs(); renderQ7(); renderQ8(); renderQ9(); renderQ10(); renderGlance(); renderFilters(); renderExplorer(); renderCompare(); renderStudioShell(); renderStudio(); });
   // Direct links (#q7 etc.): scroll once everything has rendered, and again after web fonts load,
   // because the font swap changes the height of everything above the target.
@@ -1020,8 +1108,17 @@ async function load() {
   new ResizeObserver(() => { if (Math.abs(innerWidth - rw) < 2) return; rw = innerWidth; for (const fn of charts.values()) fn(); if (map) map.invalidateSize(); }).observe(document.body);
 }
 // Highlight the current section and question in the navigation as the reader scrolls.
+// Subtle entry motion: sections below the fold start slightly lowered and faded (never hidden)
+// and settle when they scroll into view. Skipped entirely under prefers-reduced-motion.
+function setupReveal() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  const els = $$(".plate, .tool, .band-head, .insight, .glance").filter((e) => e.getBoundingClientRect().top > innerHeight);
+  const io = new IntersectionObserver((entries) => { for (const e of entries) if (e.isIntersecting) { e.target.classList.remove("pending"); io.unobserve(e.target); } }, { rootMargin: "0px 0px -8% 0px" });
+  for (const e of els) { e.classList.add("pending"); io.observe(e); }
+  document.body.classList.add("reveal");
+}
 function setupScrollSpy() {
-  const navLinks = new Map($$(".mainnav a, .qindex a").map((a) => [a, a.getAttribute("href").slice(1)]));
+  const navLinks = new Map($$(".mainnav a, .qindex a, .q-grid a").map((a) => [a, a.getAttribute("href").slice(1)]));
   const seen = new Map();
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) seen.set(e.target.id, e.isIntersecting);
@@ -1029,11 +1126,12 @@ function setupScrollSpy() {
     const qs = Array.from({ length: 10 }, (_, i) => `q${i + 1}`);
     const curS = sections.filter((id) => seen.get(id)).at(0), curQ = qs.filter((id) => seen.get(id)).at(0);
     for (const [a, id] of navLinks) a.classList.toggle("active", id === curS || id === curQ);
+    $("#q-btn-label").textContent = curQ ? `${curQ.toUpperCase()} of 10` : "Q1–Q10";
     // Keep the active chip visible by scrolling only the index sideways. (scrollIntoView on an element
     // inside the sticky header can scroll the whole page, which yanked readers back up on phones.)
     const act = $(".qindex a.active"), qi = $(".qindex");
     if (act && qi.scrollWidth > qi.clientWidth) qi.scrollTo({ left: act.offsetLeft - qi.clientWidth / 2 + act.offsetWidth / 2, behavior: "smooth" });
-  }, { rootMargin: "-120px 0px -55% 0px" });
+  }, { rootMargin: matchMedia("(max-width: 760px)").matches ? "-72px 0px -60% 0px" : "-120px 0px -55% 0px" });
   for (const id of [...new Set(navLinks.values())]) { const el = document.getElementById(id); if (el) io.observe(el); }
 }
 const isDrawer = () => matchMedia("(max-width: 900px)").matches;
@@ -1065,5 +1163,5 @@ document.addEventListener("keydown", (e) => {
 });
 document.addEventListener("click", (e) => { if (document.body.classList.contains("drawer-open") && e.target === document.body) closeDrawer(); });
 
-setupTheme(); setupMenu(); setupTooltip();
+setupTheme(); setupMenu(); setupQSheet(); setupTooltip();
 load();

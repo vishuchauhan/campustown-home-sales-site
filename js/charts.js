@@ -281,12 +281,13 @@ export function stepCurve(el, o) {
   // Downsample to at most ~one vertex per pixel; each vertex is a real (price, count) pair.
   let d = `M${x(0)},${y(0)}`, lastPx = -1;
   for (let i = 0; i < n; i++) {
+    if (p[i] > xt.at(-1)) break; // sales above the axis are reported in a note, not drawn off-chart
     const px = x(p[i]);
     if (px - lastPx < 0.75 && i < n - 1 && p[i + 1] === p[i]) continue;
     d += `H${px.toFixed(1)}V${y(i + 1).toFixed(1)}`; lastPx = px;
   }
   d += `H${x(xt.at(-1))}`;
-  s += `<path class="step" d="${d}"/>`;
+  s += `<path class="step draw" pathLength="1" d="${d}"/>`;
   if (o.budget != null) {
     const bx = x(Math.min(o.budget, xt.at(-1)));
     s += `<line class="ref" x1="${bx}" x2="${bx}" y1="${top}" y2="${h - bottom}"/>`;
@@ -295,6 +296,39 @@ export function stepCurve(el, o) {
   }
   s += `<text class="axis-label" transform="translate(12 ${(top + h - bottom) / 2}) rotate(-90)" text-anchor="middle">${esc(o.yLabel)}</text>`;
   s += text(left + (w - left) / 2, h - 10, o.xLabel, "axis-label", "middle");
+  // Readout: pointing at (or tapping) any budget shows how many past sales sold at or below it.
+  s += `<g class="probe" hidden><line class="probe-line" y1="${top}" y2="${h - bottom}"/><circle class="dot" r="4"/><text class="val probe-text"></text></g>`;
+  s += `<rect class="probe-hit" x="${left}" y="${top}" width="${w - right - left}" height="${h - bottom - top}"/>`;
+  el.innerHTML = s + "</svg>";
+  const svg = el.querySelector("svg"), probe = svg.querySelector(".probe"), hit = svg.querySelector(".probe-hit");
+  const move = (e) => {
+    const pt = svg.getBoundingClientRect(), px = ((e.clientX - pt.left) / pt.width) * w;
+    const price = ((px - left) / (w - right - left)) * xt.at(-1);
+    if (!(price >= 0)) return;
+    let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (p[m] <= price) lo = m + 1; else hi = m; }
+    probe.hidden = false;
+    const ln = probe.querySelector("line"), c = probe.querySelector("circle"), t = probe.querySelector("text");
+    ln.setAttribute("x1", px); ln.setAttribute("x2", px); c.setAttribute("cx", px); c.setAttribute("cy", y(lo));
+    t.textContent = `${lo.toLocaleString("en-US")} at ${o.format(Math.round(price / 1000) * 1000)}`;
+    const right2 = px > w * 0.62;
+    t.setAttribute("x", right2 ? px - 8 : px + 8); t.setAttribute("y", Math.max(top + 28, y(lo) - 10)); t.setAttribute("text-anchor", right2 ? "end" : "start");
+  };
+  hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
+  hit.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") probe.hidden = true; });
+}
+
+// Small marginal bar chart: items {label, value, tip}; used for "what more budget buys".
+export function miniBars(el, o) {
+  const items = o.items, h = 160, top = 40, bottom = 34, left = 8;
+  const { w, open } = frame(el, { height: h, title: o.title, desc: o.desc });
+  const max = Math.max(...items.map((d) => d.value), 1), bw = (w - left * 2) / items.length;
+  let s = open + text(left, 12, o.caption || "", "legend");
+  items.forEach((d, i) => {
+    const bh = ((h - top - bottom) * d.value) / max, x0 = left + i * bw + bw * 0.15, ww = bw * 0.7;
+    s += `<rect class="bar soft" x="${x0}" y="${h - bottom - bh}" width="${ww}" height="${Math.max(0, bh)}" rx="2"${tip(d.tip)}/>`;
+    s += text(x0 + ww / 2, h - bottom - bh - 5, d.value.toLocaleString("en-US"), "val", "middle");
+    s += text(x0 + ww / 2, h - bottom + 15, d.label, "tick", "middle");
+  });
   el.innerHTML = s + "</svg>";
 }
 

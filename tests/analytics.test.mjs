@@ -125,3 +125,28 @@ test("unlock curve counts sales at or below a budget", () => {
 test("CSV parser handles quotes, commas and doubled quotes", () => {
   assert.deepEqual(A.parseCSV('a,b\n"x, y","he said ""hi"""\n'), [["a", "b"], ["x, y", 'he said "hi"']]);
 });
+
+// ---- geography helpers (hero atlas) ----
+import * as G from "../js/geo.js";
+test("Albers projection: centre maps to origin; west is left, north is up", () => {
+  const [x0, y0] = G.albers(-96, 37.5);
+  assert.ok(Math.abs(x0) < 1e-12 && Math.abs(y0) < 1e-12);
+  assert.ok(G.albers(-120, 38)[0] < G.albers(-80, 38)[0]);
+  assert.ok(G.albers(-96, 45)[1] > G.albers(-96, 30)[1]);
+});
+test("TopoJSON decoding: delta-quantized arcs, reversed arcs and lower-48 filter", () => {
+  const topo = { transform: { scale: [1, 1], translate: [-100, 30] }, arcs: [[[0, 0], [2, 0], [0, 2]], [[2, 2], [-2, 0], [0, -2]]] };
+  const arcs = G.decodeArcs(topo);
+  assert.deepEqual(arcs[0], [[-100, 30], [-98, 30], [-98, 32]]);
+  const r = G.rings({ type: "Polygon", arcs: [[0, 1]] }, arcs)[0];
+  assert.deepEqual(r[0], [-100, 30]); assert.deepEqual(r.at(-1), [-100, 30]);
+  assert.equal(G.rings({ type: "Polygon", arcs: [[~0]] }, arcs)[0][0][0], -98);
+  assert.equal(G.isLower48("17"), true); assert.equal(G.isLower48("02"), false); assert.equal(G.isLower48("72"), false);
+});
+test("fitAlbers keeps the lower 48 inside the box", () => {
+  const { project } = G.fitAlbers(600, 380, 20);
+  for (const [lon, lat] of [[-124.7, 48.4], [-67, 44.8], [-80.2, 25.8], [-97.4, 25.9], [-121.7, 38.5]]) {
+    const [x, y] = project(lon, lat);
+    assert.ok(x >= 19 && x <= 581 && y >= 19 && y <= 361, `${lon},${lat} -> ${x},${y}`);
+  }
+});

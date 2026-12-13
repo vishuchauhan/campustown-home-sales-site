@@ -234,27 +234,47 @@
   {
    "test": "P2 is 150\u2013300 words",
    "status": "PASS",
-   "detail": "275"
+   "detail": "291"
   },
   {
    "test": "Direct link #q3 lands at the section on a phone",
    "status": "PASS",
-   "detail": "108"
+   "detail": "72"
   },
   {
    "test": "Direct link #q7 lands at the section on a phone",
    "status": "PASS",
-   "detail": "108"
+   "detail": "72"
   },
   {
    "test": "Direct link #q10 lands at the section on a phone",
    "status": "PASS",
-   "detail": "108"
+   "detail": "72"
   },
   {
    "test": "Direct link #methods lands at the section on a phone",
    "status": "PASS",
-   "detail": "108"
+   "detail": "72"
+  },
+  {
+   "test": "Phone question grid shows all of Q1\u2013Q10 on screen",
+   "status": "PASS",
+   "detail": "10"
+  },
+  {
+   "test": "Phone question grid jumps to Q10",
+   "status": "PASS",
+   "detail": "58"
+  },
+  {
+   "test": "Tapping a campus shows its figures and an Explore button",
+   "status": "PASS",
+   "detail": "University of Florida\n\nGainesville, FL and Newberry, FL\n\nMedian price\n$355,000\n2024\u219225\n+1.4%\nDays on market\n25\nMiles to "
+  },
+  {
+   "test": "Explore button filters the Explorer to that campus",
+   "status": "PASS",
+   "detail": ""
   },
   {
    "test": "Scrolling down on a phone never jumps back up",
@@ -273,8 +293,8 @@
   },
   {
    "test": "[chromium] 320x568 light: no element past the right edge",
-   "status": "FAIL",
-   "detail": "5"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 320x568 dark: no horizontal page overflow",
@@ -283,8 +303,8 @@
   },
   {
    "test": "[chromium] 320x568 dark: no element past the right edge",
-   "status": "FAIL",
-   "detail": "5"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 360x800 light: no horizontal page overflow",
@@ -293,8 +313,8 @@
   },
   {
    "test": "[chromium] 360x800 light: no element past the right edge",
-   "status": "FAIL",
-   "detail": "4"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 360x800 dark: no horizontal page overflow",
@@ -303,8 +323,8 @@
   },
   {
    "test": "[chromium] 360x800 dark: no element past the right edge",
-   "status": "FAIL",
-   "detail": "4"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 375x812 light: no horizontal page overflow",
@@ -313,8 +333,8 @@
   },
   {
    "test": "[chromium] 375x812 light: no element past the right edge",
-   "status": "FAIL",
-   "detail": "4"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 375x812 dark: no horizontal page overflow",
@@ -323,8 +343,8 @@
   },
   {
    "test": "[chromium] 375x812 dark: no element past the right edge",
-   "status": "FAIL",
-   "detail": "4"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 390x844 light: no horizontal page overflow",
@@ -333,8 +353,8 @@
   },
   {
    "test": "[chromium] 390x844 light: no element past the right edge",
-   "status": "FAIL",
-   "detail": "3"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 390x844 dark: no horizontal page overflow",
@@ -343,8 +363,8 @@
   },
   {
    "test": "[chromium] 390x844 dark: no element past the right edge",
-   "status": "FAIL",
-   "detail": "3"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 430x932 light: no horizontal page overflow",
@@ -353,8 +373,8 @@
   },
   {
    "test": "[chromium] 430x932 light: no element past the right edge",
-   "status": "FAIL",
-   "detail": "2"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 430x932 dark: no horizontal page overflow",
@@ -363,8 +383,8 @@
   },
   {
    "test": "[chromium] 430x932 dark: no element past the right edge",
-   "status": "FAIL",
-   "detail": "2"
+   "status": "PASS",
+   "detail": "0"
   },
   {
    "test": "[chromium] 768x1024 light: no horizontal page overflow",

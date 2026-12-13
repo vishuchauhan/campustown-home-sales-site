@@ -179,6 +179,21 @@ async def functional(browser):
         await ready(ph, BASE + "#" + h); await ph.wait_for_timeout(1500)
         top = await ph.evaluate(f"document.getElementById('{h}').getBoundingClientRect().top")
         rec(f"Direct link #{h} lands at the section on a phone", 60 <= top <= 160, round(top))
+    # Phone question grid: all ten questions reachable without sideways scrolling
+    await ready(ph, BASE)
+    await ph.click("#q-btn"); await ph.wait_for_timeout(250)
+    vis = await ph.evaluate("[...document.querySelectorAll('.q-grid a')].filter(a => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.width > 0; }).length")
+    rec("Phone question grid shows all of Q1–Q10 on screen", vis == 10, vis)
+    await ph.click(".q-grid a[href='#q10']"); await ph.wait_for_timeout(2500)
+    top10 = await ph.evaluate("document.getElementById('q10').getBoundingClientRect().top")
+    rec("Phone question grid jumps to Q10", 40 <= top10 <= 140 and await ph.is_hidden("#q-sheet"), round(top10))
+    # Hero campus card by tap
+    await ready(ph, BASE)
+    await ph.click("[data-campus='University of Florida'] .station-ring", force=True); await ph.wait_for_timeout(300)
+    card = await ph.inner_text("#atlas-card")
+    rec("Tapping a campus shows its figures and an Explore button", "University of Florida" in card and "$355,000" in card and "Explore Florida sales" in card and "5,629" in card, card[:120])
+    await ph.click("#atlas-card [data-go]"); await ph.wait_for_timeout(400)
+    rec("Explore button filters the Explorer to that campus", "Florida" in await ph.inner_text("#chips"))
     await ready(ph, BASE); ys = []
     for _ in range(30):
         await ph.mouse.wheel(0, 600); await ph.wait_for_timeout(100); ys.append(await ph.evaluate("scrollY"))

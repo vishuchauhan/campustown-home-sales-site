@@ -73,3 +73,5 @@ Copy this outline for each entry:
   - Answer checks now also compare medians, positions and peak months with pandas.
   - Clipping is off during the audit.
   - The stronger checks exposed two real defects. The phone question index ran past the screen (Q8–Q10 were off-screen at 390 px). The results table needed sideways scrolling at 768 and 1024 px; it now uses cards below 1100 px.
+- **Round 4 design:** Claude added the US outline, the campus cards, the phone question grid, key figures and the studio upgrades. A new browser check caught the campus card labelling the in-scope count as "Recorded sales". The real fonts and US boundaries were reviewed in my browser through a preview of the branch, which showed the hero map too small at medium widths and the phone wordmark wrapping. Both are fixed.
+- **P2 wording:** Claude changed one sentence in P2 that called the site more reproducible than a notebook; it now says the two are reproducible in different ways. The rest of P2 is unchanged, and I am reviewing the final wording.
