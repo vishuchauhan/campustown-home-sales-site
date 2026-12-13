@@ -36,7 +36,7 @@ markets for themselves. Every number is computed in the browser from the raw dat
   lollipops, a dot plot, monthly columns and a histogram.
 - **Market explorer**: filters for campus area, town, year, bedrooms and price; range sliders synced
   with number inputs for distance to campus and living area; garage, basement and fireplace filters
-  with Any/Yes/No/Unknown; removable filter chips; live key numbers; a map (Leaflet, OpenStreetMap/CARTO
+  with Any/Yes/No/Unknown; removable filter chips; live key numbers; a map (Leaflet with OpenStreetMap
   tiles) that filters by town; coordinated charts; a sortable, paginated table; CSV download.
 - **Shareable views**: every filter, question setting, comparison and sort is kept in the address bar,
   so a copied link reopens the same view. Back and forward work.
@@ -62,7 +62,7 @@ The full contract is in [`docs/DATA_CONTRACT.md`](docs/DATA_CONTRACT.md). In sho
 
 Plain HTML, CSS and JavaScript ES modules, with no build step, published by the repository's
 GitHub Pages workflow. External resources: Google Fonts (Manrope, Source Serif 4) and Leaflet 1.9.4
-from unpkg with CARTO base map tiles. If the map can't load, a built-in SVG locator map takes over.
+from unpkg with OpenStreetMap tiles (no API key). If the map can't load, a built-in SVG locator map takes over.
 
 | Path | What it is |
 |---|---|
@@ -93,7 +93,7 @@ node --test tests/analytics.test.mjs
 python3 tests/browser_qa.py http://localhost:8765/
 ```
 
-Latest results: 1,335/1,335 comparisons with pandas, 19/19 unit tests, 80/80 browser checks
+Latest results: 1,335/1,335 comparisons with pandas, 19/19 unit tests, 85/85 browser checks
 (Chromium; Firefox and WebKit were not installed in the build environment).
 
 ## Coding agent
@@ -110,7 +110,7 @@ The agent log is in [`AGENT_LOG.md`](AGENT_LOG.md), and the design rounds are in
 - Values are as reported by one source in March 2026, not verified against county records.
 - Days on market describes listed homes only; unlisted sales lean toward new construction.
 - A change in a median compares the homes sold in each year, not the same homes revalued.
-- The map needs the unpkg and CARTO services; without them the simplified locator map is shown.
+- The map needs unpkg and OpenStreetMap tiles; without them the simplified locator map is shown.
 - The site loads the full 9 MB CSV, about 2 MB compressed over the network, so the first visit takes a few seconds on slow connections.
 - Browser testing used Chromium with mobile emulation, not physical phones.
 

@@ -145,6 +145,17 @@ async def functional(browser):
     for pid in ("p1", "p2"):
         wc = len((await pg2.inner_text(f"#{pid}-text")).split())
         rec(f"{pid.upper()} is 150–300 words", 150 <= wc <= 300, wc)
+    # Direct links and scrolling on a phone
+    ph = await browser.new_page(viewport={"width": 375, "height": 812})
+    for h in ("q3", "q7", "q10", "methods"):
+        await ready(ph, BASE + "#" + h); await ph.wait_for_timeout(1500)
+        top = await ph.evaluate(f"document.getElementById('{h}').getBoundingClientRect().top")
+        rec(f"Direct link #{h} lands at the section on a phone", 60 <= top <= 160, round(top))
+    await ready(ph, BASE); ys = []
+    for _ in range(30):
+        await ph.mouse.wheel(0, 600); await ph.wait_for_timeout(100); ys.append(await ph.evaluate("scrollY"))
+    rec("Scrolling down on a phone never jumps back up", all(b >= a for a, b in zip(ys, ys[1:])), ys[-5:])
+    await ph.close()
     rec("No JavaScript errors", not errors, errors[:3])
     await ctx2.close(); await pg.close()
 
