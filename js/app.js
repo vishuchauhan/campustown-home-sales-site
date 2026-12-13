@@ -598,7 +598,8 @@ function selectCity(key) {
   if (state.f.city && state.f.uni && !ctx.cityUni[key].includes(state.f.uni)) state.f.uni = "";
   pushNext = true; onFilters(true);
 }
-function tileURL() { return document.documentElement.dataset.theme === "dark" ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"; }
+// OpenStreetMap's standard tiles need no API key. Dark mode reuses them with a CSS filter.
+function tileURL() { return "https://tile.openstreetmap.org/{z}/{x}/{y}.png"; }
 function initMap() {
   POINTS = cityPoints();
   $("#map-legend").innerHTML = `<p class="fine">Circle area shows the number of recorded sales. Select a town on the map or in this list to filter; select it again to clear.</p><div class="town-list" role="group" aria-label="Choose a town">${POINTS.map((p) => `<button type="button" class="town" data-town="${esc(p.key)}">${esc(p.key)}</button>`).join("")}</div>`;
@@ -606,7 +607,7 @@ function initMap() {
   if (!window.L) return fallbackMap();
   try {
     map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.25, attributionControl: true }).setView([38.5, -96], 4);
-    tiles = L.tileLayer(tileURL(), { subdomains: "abcd", maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>' }).addTo(map);
+    tiles = L.tileLayer(tileURL(), { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
     let failed = 0; tiles.on("tileerror", () => { if (++failed > 8 && !tiles._loadedOnce) fallbackMap(); }); tiles.on("tileload", () => (tiles._loadedOnce = true));
     mapLayer = L.layerGroup().addTo(map);
     const Reset = L.Control.extend({ onAdd() { const b = L.DomUtil.create("button", "map-reset"); b.type = "button"; b.textContent = "Reset map"; b.onclick = (e) => { e.stopPropagation(); state.f.city = ""; pushNext = true; onFilters(true); map.setView([38.5, -96], 4); }; return b; } });
@@ -892,7 +893,7 @@ function renderMethods() {
   <section><h3>Missing values</h3><p>Never converted to zero. Each measure uses the sales that have the field it needs, and the count is shown next to it. Garage, basement and fireplace are Yes for 1, No for 0, and <strong>Unknown</strong> when blank (basement: ${F.int(c.basementUnknown)} unknown; fireplace: ${F.int(c.fireplaceUnknown)}; garage: ${F.int(c.garageUnknown)}).</p></section>
   <section><h3>Property tax (Q6)</h3><p>Rows count when the price is in scope and <code>0 &lt; tax_annual_amount &lt; 10% × sale_price</code>. Burden = total tax ÷ total price of exactly those rows. The $1,000,000,000 tax bill fails this test and is excluded.</p></section>
   <section><h3>Listings and addresses</h3><p><code>listing_id</code> is the key and is unique on every row. Rows that share a street address (66 rows at 16 addresses, mostly separate condo units in State College) are all kept.</p></section>
-  <section><h3>Map</h3><p>Each town is placed at the median latitude and longitude of its recorded sales, and sized by its number of sales. Base map: © OpenStreetMap contributors, © CARTO. If the base map cannot load, a simple locator map with the same towns and controls replaces it.</p></section>
+  <section><h3>Map</h3><p>Each town is placed at the median latitude and longitude of its recorded sales, and sized by its number of sales. Base map: © OpenStreetMap contributors (standard tiles, no API key; darkened with a filter in dark mode). If the base map cannot load, a simple locator map with the same towns and controls replaces it.</p></section>
   <section><h3>Explorer measures</h3><p>Explorer, Compare and the Decision Studio use in-scope sales. Price per square foot uses homes with 300–20,000 sq ft of living area (${F.int(c.areaZero)} rows have 0 sq ft).</p></section>
   <section><h3>Limitations</h3><p>Values are as reported by one source in March 2026, not verified against county records. Days on market describes listed homes only; unlisted sales lean toward new construction. A change in a median compares the homes that sold in each year, not the same homes revalued. <code>home_type</code> is unreliable and is not used.</p></section>
   <section><h3>Chart types used for Q1–Q10</h3><p>Ranked bar chart (Q1, Q7), dumbbell chart (Q2), slope chart (Q3), diverging bar chart (Q4), lollipop chart (Q5, Q8), dot plot (Q6), column chart (Q9) and histogram (Q10).</p></section>

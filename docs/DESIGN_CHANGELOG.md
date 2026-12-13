@@ -58,3 +58,9 @@ Evidence: 80/80 browser checks, no element past the right edge at any tested wid
 | Touch targets for chips, town buttons and small buttons were 32–36 px | Below the ~44 px guideline on phones | 44 px minimum on coarse pointers |
 
 Evidence: 80/80 browser checks, 19/19 unit tests, 1335/1335 pandas comparisons after the parser and median changes.
+
+## Post-merge fix: base map tiles
+
+Checked on the live site in a real browser (the build environment could not reach tile servers):
+the CARTO base map now returns "API KEY REQUIRED" tiles. Switched to OpenStreetMap's standard tiles,
+which need no key, with a CSS filter for dark mode. Map selection already filtered correctly.

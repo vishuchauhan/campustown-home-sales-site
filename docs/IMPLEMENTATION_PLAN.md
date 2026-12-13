@@ -24,7 +24,7 @@ path; graders can read the code directly; and the engine runs unchanged in Node 
 |---|---|
 | Analytics | `js/analytics.js`: pure functions, shared by the UI and the Node tests |
 | Charts | Hand-written SVG (`js/charts.js`), one token-driven style, so every chart follows the theme |
-| Map | Leaflet 1.9.4 from the unpkg CDN with CARTO light/dark tiles (OpenStreetMap data, no API key). If Leaflet or tiles fail, an SVG locator map with the same markers and behaviour takes over |
+| Map | Leaflet 1.9.4 from the unpkg CDN with OpenStreetMap standard tiles (no API key; CARTO tiles were tried first but now require a key, found on the live site). If Leaflet or tiles fail, an SVG locator map with the same markers and behaviour takes over |
 | Fonts | Manrope (interface) and Source Serif 4 (editorial headings) from Google Fonts, both open source |
 | Icons | Inline SVG |
 | Tests | `node --test` unit tests on synthetic fixtures; `tests/compare.mjs` against pandas; Playwright (Python) browser QA |

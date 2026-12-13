@@ -57,3 +57,4 @@ Copy this outline for each entry:
 - **Light-theme contrast:** the contrast audit found muted and gold text below WCAG AA (4.20–4.40:1 and 3.31:1).
 - **Load time:** at 4× CPU throttling the page took 6.5 s to become usable. A CPU profile showed the median function was the hotspot.
 - **Network limits:** the build environment could not reach the map tiles, Leaflet or Google Fonts. The real map and fonts could only be checked on the live site.
+- **Map tiles:** after merging, Claude opened the live site in the desktop app's browser. The CARTO base map showed "API KEY REQUIRED" on every tile; nobody had noticed earlier because the build environment could not load tiles. It was switched to OpenStreetMap tiles.

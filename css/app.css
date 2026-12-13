@@ -270,6 +270,7 @@ svg.chart { display: block; overflow: visible; font-family: var(--font-ui); }
 .leaflet-tooltip { background: var(--ink); color: var(--bg); border: 0; border-radius: var(--r-sm); font-size: .82rem; box-shadow: var(--shadow); }
 .leaflet-tooltip-top::before { border-top-color: var(--ink); }
 .map-reset { font: 600 .82rem var(--font-ui); padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; }
+[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6); }
 [data-theme="dark"] .leaflet-control-attribution { background: rgba(19, 30, 41, .85); color: var(--muted); }
 [data-theme="dark"] .leaflet-control-attribution a { color: var(--accent); }
 [data-theme="dark"] .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
