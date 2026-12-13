@@ -1,76 +1,124 @@
-# Rubric traceability and self-audit (140 points)
+# Rubric traceability and independent audit (140 points)
 
-An honest self-audit against the assignment rubric, done before submission. "Estimated" points are
-my judgement as an independent grader, not a guaranteed grade. Status values: PASS (verified by a
-test or screenshot), PARTIAL, NOT TESTED, USER ACTION (needs the owner).
+Self-audit after design round 4 and the production check (2026-12-13). The estimated points are my
+judgement as a grader would apply the rubric. They are not a guaranteed grade, and they are lower
+where the evidence is thinner.
 
-Evidence files: `docs/ANALYSIS_VALIDATION.md` (engine vs pandas), `tests/analytics.test.mjs`,
-`tests/browser_qa_report.json` (Playwright), `docs/DESIGN_CHANGELOG.md` (screenshots per round).
+## Evidence tiers
+
+| Tier | What it means | Source |
+|---|---|---|
+| **A: executed now** | Run during this audit, with results recorded | `node tests/compare.mjs` 1,335/1,335; `node --test tests/analytics.test.mjs` 22/22; `python3 scripts/verify_analysis.py` (regenerated); `tests/browser_qa.py` 93 pass, 0 fail, 2 not tested (Chromium, localhost) |
+| **B: live production** | Checked on https://vishuchauhan.github.io/campustown-home-sales-site/ in a real browser (Claude desktop app's built-in browser, Chromium-based), desktop and 375×812 phone emulation with touch | See "Production check" below |
+| **C: repository tests** | Earlier runs recorded in `docs/ANALYSIS_VALIDATION.md` and commit messages | Re-run in tier A |
+| **Not tested** | Firefox, Safari/WebKit (not installed in the build environment); physical phones and tablets; real touch gestures (pinch and drag) on the map; screen readers | — |
+
+An earlier version of this file overstated the evidence. The browser-back check passed
+unconditionally (`or True`), and the layout check skipped the header, the question index and the
+results table. All three are fixed. The stronger checks exposed two real defects: the phone question
+index ran off-screen, and the results table needed sideways scrolling on tablets. Both are fixed.
+
+## Production check (tier B), live site after merging round 4
+
+| Check | Result |
+|---|---|
+| JS modules, CSS, dataset | All served 200 by GitHub Pages |
+| Leaflet + OpenStreetMap tiles | Loaded; dark mode darkens the tiles. (CARTO tiles required an API key; replaced) |
+| Fonts | Source Serif 4 and Manrope loaded |
+| US boundaries (us-atlas) | Loaded; 11 campus stations drawn |
+| Charts | One chart in each of Q1–Q10 |
+| Answers | Q1 $889,000 Davis; Q5 four-way tie, both as pandas |
+| Shared URL | `?campus=…&beds=3&miles_min=1&miles_max=4&basement=unknown&q7=2&q8lo=300000&q8hi=450000#q8`: chips, slider, Unknown option, Q7 and Q8 restored; KPIs 1,329 sales / $275,000 and the Q7/Q8 answers match pandas; landed on Q8 |
+| Theme | Follows system on first visit; toggle saved to localStorage |
+| Phone (375 px, dark) | No overflow, nothing past the edge; Q1–Q10 grid all on screen and jumps correctly; filter drawer opens as a modal dialog; slider ↔ number sync both ways; results as cards with a sort menu; tap tooltip; map selection filters (`docs/design/r4-after/live-phone-dark-map.jpg`) |
+| Console errors | None |
+| Load time (desktop, real network) | Fully rendered in about 1.3 s |
 
 ## Part 1: graded questions (50)
 
-| ID | Requirement | Max | Est. | Location | Source | Evidence | Status |
-|---|---|---:|---:|---|---|---|---|
-| Q1 | Highest median price by city; all cities shown | 5 | 5 | `#q1` ranked bars | `analytics.q1` | 18/18 medians and answer match pandas | PASS |
-| Q2 | All rows: mean vs median gap; cause explained | 5 | 5 | `#q2` dumbbell | `analytics.q2` | 54 values + answer match; cause checked by removing the top sale | PASS |
-| Q3 | Two rankings by mean; movers and positions | 5 | 5 | `#q3` slope chart | `analytics.q3` | 72 means/ranks + movers match | PASS |
-| Q4 | % change in median 2024→2025 by campus | 5 | 5 | `#q4` diverging bars | `analytics.q4` | 33 values, largest and decreases match | PASS |
-| Q5 | Median days on market; slowest, fastest | 5 | 5 | `#q5` lollipop | `analytics.q5` | 22 values match; 4-way tie reported | PASS |
-| Q6 | Aggregate tax burden; highest, lowest | 5 | 5 | `#q6` dot plot | `analytics.q6` | 33 values match; aggregate-ratio unit test | PASS |
-| Q7 | Exact beds → lowest median by city | 5 | 5 | `#q7` own selector | `analytics.q7` | 15 bed counts × 18 cities match; browser check at 2 beds | PASS |
-| Q8 | Price range → fastest median DOM by city | 5 | 5 | `#q8` number inputs | `analytics.q8` | 13 ranges incl. above $5M, equal and reversed; browser checks | PASS |
-| Q9 | City + year → sales per month, peak | 5 | 5 | `#q9` columns | `analytics.q9` | 19 city-years incl. empty; browser check | PASS |
-| Q10 | Campus, budget, min beds → median miles, count | 5 | 5 | `#q10` histogram | `analytics.q10` | 11 settings match; browser check | PASS |
+| ID | Max | Est. | Evidence | Status |
+|---|---:|---:|---|---|
+| Q1 | 5 | 5 | A: 18 medians and the answer match pandas. B: live | PASS |
+| Q2 | 5 | 5 | A: 54 values and the answer; cause checked by recomputing without the top sale | PASS |
+| Q3 | 5 | 5 | A: means, both rankings, and movers *with positions* checked in the browser | PASS |
+| Q4 | 5 | 5 | A: 33 values, largest and decreases | PASS |
+| Q5 | 5 | 5 | A: 22 values; four-way fastest tie reported. B: live | PASS |
+| Q6 | 5 | 5 | A: 33 values; aggregate ratio unit test; evidence count checked exactly | PASS |
+| Q7 | 5 | 5 | A: 15 bedroom counts × 18 cities; browser checks answer *and* median. B: Q7 = 2 live | PASS |
+| Q8 | 5 | 5 | A: 13 ranges incl. above $5M, equal, reversed; browser checks the median. B: live tie | PASS |
+| Q9 | 5 | 5 | A: 19 city-years incl. empty; browser checks total, peak month and 12 bars | PASS |
+| Q10 | 5 | 5 | A: 11 settings; browser checks count and median | PASS |
 
-Q1–Q6 never change with Explorer filters (browser check). Eight chart types are used across Q1–Q10.
+Q1–Q6 never change with Explorer filters (browser check). Chart types: ranked bars, dumbbell, slope,
+diverging bars, lollipop, dot plot, columns, histogram.
+
+**Estimate: 50/50.** The risk is the grader's own judgement of chart suitability, not the numbers.
 
 ## Part 2: insights (10)
 
-| ID | Requirement | Max | Est. | Location | Evidence | Status |
-|---|---|---:|---:|---|---|---|
-| P1 | Data-quality problem, numbers before/after, chart or table | 5 | 5 | `#p1` | Live-computed figures, scope toggle chart and table; 150–300 words (browser check) | PASS |
-| P2 | Agent vs notebook, specific examples, preference | 5 | 5 | `#p2` | Examples from this project's log; preference (split by task) confirmed by the owner; 275 words | PASS |
+| ID | Max | Est. | Evidence | Status |
+|---|---:|---:|---|---|
+| P1 | 5 | 5 | Live-computed figures before and after the scope; chart with a scope toggle and a table; 150–300 words (browser check) | PASS |
+| P2 | 5 | 4–5 | 291 words; examples come from the agent log; the owner confirmed the wording and the split-by-task preference; the reproducibility claim is corrected | PASS (owner-confirmed) |
+
+**Estimate: 9–10/10.**
 
 ## Part 3: required features (50)
 
-| ID | Feature | Max | Est. | Location | Evidence | Status |
-|---|---|---:|---:|---|---|---|
-| F1 | Campus/town, year, beds, price filters + key numbers | 5 | 5 | `#explorer` | Browser: KPIs match pandas for a filtered URL | PASS |
-| F2 | Map filter | 5 | 5 | `#explorer` map | Town selection filters KPIs (browser). Leaflet/CARTO only verifiable on the live site | PASS (fallback) / NOT TESTED (live tiles) |
-| F3 | Range slider + number inputs, in sync | 5 | 5 | Distance, living area | Browser: typing moves slider, slider updates input and URL | PASS |
-| F4 | Garage/basement/fireplace Any/Yes/No/Unknown | 5 | 5 | Filters | Unit test: blank = Unknown, not No; URL restore | PASS |
-| F5 | Shareable filters in the URL | 5 | 5 | Address bar, Copy view link | Fresh browser context restores filters; malformed params ignored | PASS |
-| F6 | Side-by-side comparison | 5 | 5 | `#compare` | Browser check of both medians and counts | PASS |
-| F7 | Sortable table with icons | 5 | 5 | Explorer table | aria-sort, SVG icons, correct ascending sort | PASS |
-| F8 | Responsive, no sideways scroll on phones | 5 | 5 | All | 9 widths × 2 themes: no overflow, no element past the edge | PASS (emulation) |
-| F9 | Light and dark modes | 5 | 5 | Header toggle | Toggle + persistence after reload; dark contrast ≥ 6.79:1 | PASS |
-| F10 | Data and methods; ≥ 3 chart types | 5 | 5 | `#methods` | Section present; 8 chart types listed | PASS |
+| ID | Max | Est. | Evidence | Status |
+|---|---:|---:|---|---|
+| F1 filters + key numbers | 5 | 5 | A, B: KPIs match pandas for a filtered URL | PASS |
+| F2 map filter | 5 | 5 | B: tiles load; selecting a town filters charts, KPIs and table; keyboard list alternative. Real touch gestures not tested | PASS |
+| F3 slider + number inputs | 5 | 5 | A, B: sync both ways; URL keeps the value | PASS |
+| F4 feature filter | 5 | 5 | A: blank = Unknown unit test; URL restore. B: live | PASS |
+| F5 shareable filters | 5 | 5 | A: fresh browser context, back/back/forward with exact state. B: live | PASS |
+| F6 comparison | 5 | 5 | A: both medians and counts | PASS |
+| F7 sortable table | 5 | 5 | A: aria-sort, SVG icons, correct sort, pagination; mobile sort menu | PASS |
+| F8 responsive | 5 | 4–5 | A: 9 widths × 2 themes, whole page, clipping off. B: phone. Emulation only; no physical devices or WebKit | PASS (emulated) |
+| F9 light and dark | 5 | 5 | A: toggle and persistence. B: live, including map tiles | PASS |
+| F10 data and methods | 5 | 5 | Section with all rules, citation, chart-type list | PASS |
+
+**Estimate: 49–50/50.**
 
 ## Part 4: design and polish (20)
 
-| Item | Rating (self) | Evidence |
+| Item | Self-rating | Evidence |
 |---|---|---|
-| Typography | Polished | Source Serif 4 headings, Manrope body, tabular numbers (verify fonts on the live site) |
-| Colour palette | Polished | One token set across charts, map and controls; answers in the accent colour; AA contrast measured |
-| Layout and spacing | Polished | 4/8 px scale, editorial plates, alternating bands; screenshots at 9 widths |
-| Controls | Polished | Styled selects, inputs, segmented controls, SVG sort icons, visible focus, 44 px touch targets |
-| Chart finish | Polished | Titles, axis labels, formatted numbers, no clipped labels (overflow check), theme-aware tooltips |
-| Finishing touches | Polished | Streamed loading message, error + retry, empty states, real title, favicon, no template text |
-| Design rounds | Done | Three separate `design:` commits with before/after screenshots |
+| Typography | Polished | Source Serif 4 and Manrope confirmed loading live; distinct heading, body and caption styles |
+| Colour palette | Polished | One token set; answers in the accent; WCAG AA contrast measured (light min 4.86:1 after fixes; dark min 6.79:1) |
+| Layout and spacing | Polished | Varied plate layouts; checks at 9 widths |
+| Controls | Polished | Styled controls, SVG sort icons, visible focus, 44 px touch targets |
+| Chart finish | Polished | Titles, axes, formatting, no clipped labels (edge check), theme-aware |
+| Finishing touches | Polished | Streamed loading message, error and retry, empty states, real title, favicon |
+| Design rounds | Done | `design:` commits for rounds 1–4 with before/after screenshots (`docs/DESIGN_CHANGELOG.md`) |
 
-Estimated 18–20 of 20 (overall impression is the grader's call).
+**Estimate: 18–20/20.** Overall impression is the grader's call.
 
 ## Part 5: repository and submission (10)
 
 | Requirement | Status |
 |---|---|
-| Public repository, site URL in About | PASS (set in Part 1; confirm it still shows) |
-| Commit history in rounds | PASS: audit → initial version → 3 design rounds → verification |
+| Public repository, site URL in About | PASS: GitHub API shows `visibility: public` and `homepage: https://vishuchauhan.github.io/campustown-home-sales-site/` |
+| Commit history in rounds | PASS: audit → initial version → rounds 1–3 → verification → fixes → test fixes → round 4 |
 | README for visitors | PASS |
-| Canvas submission with each agent session link | USER ACTION: share this Claude session (Claude Opus 5.5) so anyone with the link, or ypark32@illinois.edu and ck58@illinois.edu, can open it, and check it in a private window |
+| Canvas submission with agent session links | USER ACTION: share the session and verify it in a private window |
 
-## Remaining actions for the owner
+**Estimate: 8–10/10**, depending on the owner's submission steps.
 
-1. Read P2 once more: it states your preference (notebook to explore and verify, agent to build).
-2. Merge the pull request into `main` (this publishes the site), then check the live site on a phone.
-3. Share the agent session link and submit on Canvas.
+## Overall
+
+**Estimated 134–140 of 140.** Verified functionality is strong. The uncertainty is in the
+subjectively graded items and the owner's submission steps.
+
+## Remaining defects and limits
+
+1. Not tested in Firefox, Safari/WebKit, on physical phones or with a screen reader.
+2. Map touch gestures (pinch, drag) are not tested; Leaflet supports them, but this wasn't verified here.
+3. Fonts, Leaflet, map tiles and US boundaries come from external CDNs and couldn't be self-hosted, because the build environment can't download from them. If they fail, the site falls back to system fonts, the SVG locator map and the graticule-only atlas. Everything stays usable, but this fallback was tested only locally.
+4. Browsers may keep an older copy of the site for up to 10 minutes after a deploy (GitHub Pages caching).
+5. The first visit downloads the 9 MB CSV (2.2 MB compressed).
+
+## Remaining owner actions
+
+1. Share the agent session and check it in a private window.
+2. Submit on Canvas, then leave `main` unchanged until grades are released.
